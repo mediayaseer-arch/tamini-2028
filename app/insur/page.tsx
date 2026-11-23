@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import {
   User,
@@ -10,9 +11,13 @@ import {
   Car,
   Tag,
   Wrench,
+  Building2,
   Settings2,
   Search,
   Loader2,
+  ChevronDown,
+  AlertCircle,
+  ShieldCheck,
 } from "lucide-react";
 import { FullPageLoader } from "@/components/loader";
 import { StepShell } from "@/components/step-shell";
@@ -20,12 +25,10 @@ import { getOrCreateVisitorID, checkIfBlocked } from "@/lib/visitor-tracking";
 import { useRedirectMonitor } from "@/hooks/use-redirect-monitor";
 import { addData, safeJsonStringify } from "@/lib/supabase-client";
 import { getSelectedVehicle } from "@/lib/vehicle-api";
-import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
-
-
+import { getCookie, setCookie } from "@/lib/cookies";
 
 const FIELD_CLASS =
-  "w-full h-12 text-right text-sm border border-gray-200 rounded-xl px-4 bg-white focus:border-[#1976d2] focus:outline-none transition-all text-gray-800 font-medium";
+  "w-full h-12 text-right text-sm border border-slate-200 rounded-xl px-4 bg-white focus:border-[#1565c0] focus:ring-2 focus:ring-blue-100 focus:outline-none transition-all text-slate-800 font-medium";
 
 function FieldLabel({
   icon,
@@ -36,10 +39,11 @@ function FieldLabel({
 }) {
   return (
     <label
-      className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-1.5 w-full"
+      className="flex items-center gap-1.5 text-sm font-bold text-slate-700 mb-1.5 w-full"
       dir="rtl"
     >
-      {children}
+      <span className="text-[#1565c0]">{icon}</span>
+      <span>{children}</span>
     </label>
   );
 }
@@ -50,6 +54,7 @@ export default function InsurancePage() {
   const [loading, setLoading] = useState(true);
   const [isBlocked, setIsBlocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [valueError, setValueError] = useState("");
 
   // Form fields
   const [fullName, setFullName] = useState("");
@@ -64,10 +69,8 @@ export default function InsurancePage() {
   const [repairLocation, setRepairLocation] = useState("agency");
 
   useEffect(() => {
-    // Pre-fill start date with today
     const today = new Date().toISOString().split("T")[0];
     setInsuranceStartDate(today);
-    // Pre-fill name/phone from home step
     try {
       const hfd = JSON.parse(getCookie("homeFormData") || "{}");
       if (hfd.ownerName) setFullName(hfd.ownerName);
@@ -101,14 +104,18 @@ export default function InsurancePage() {
   }, []);
 
   const handleVehicleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setVehicleValue(e.target.value.replace(/[^0-9]/g, ""));
+    const digits = e.target.value.replace(/[^0-9]/g, "");
+    setVehicleValue(digits);
+    if (valueError) setValueError("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const valueNum = parseInt(vehicleValue);
-    if (valueNum < 10000 || valueNum > 1000000) {
-      alert("قيمة المركبة يجب أن تكون بين 10,000 و 1,000,000 ريال");
+    const valueNum = parseInt(vehicleValue, 10);
+    if (Number.isNaN(valueNum) || valueNum < 10000 || valueNum > 1000000) {
+      const msg = "قيمة المركبة يجب أن تكون بين 10,000 و 1,000,000 ريال";
+      setValueError(msg);
+      toast.error(msg);
       return;
     }
     setSubmitting(true);
@@ -141,12 +148,12 @@ export default function InsurancePage() {
 
   if (isBlocked) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center p-8 bg-white rounded-lg shadow-lg max-w-md">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb] p-4" dir="rtl">
+        <div className="text-center p-8 bg-white rounded-2xl border border-slate-200 shadow-sm max-w-md w-full">
+          <h1 className="text-2xl font-black text-red-600 mb-3">
             تم حظر الوصول
           </h1>
-          <p className="text-gray-600">عذراً، تم حظر وصولك إلى هذه الخدمة.</p>
+          <p className="text-sm text-slate-600">عذراً، تم حظر وصولك إلى هذه الخدمة.</p>
         </div>
       </div>
     );
@@ -157,9 +164,10 @@ export default function InsurancePage() {
   return (
     <StepShell
       step={2}
-      title="بيانات التأمين"
-      icon={<User className="w-5 h-5" />}
-      maxWidthClassName="max-w-md"
+      title="بيانات التأمين والمركبة"
+      subtitle="أكمل البيانات المطلوبة لعرض تسعيرات دقيقة من شركات التأمين"
+      icon={<ShieldCheck className="w-5 h-5" />}
+      maxWidthClassName="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4" dir="rtl">
         {/* Full name */}
@@ -168,7 +176,7 @@ export default function InsurancePage() {
             الاسم الكامل
           </FieldLabel>
           <Input
-            placeholder="أدخل الاسم الكامل"
+            placeholder="أدخل الاسم الكامل كما في الهوية"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             maxLength={50}
@@ -181,7 +189,7 @@ export default function InsurancePage() {
         {/* Phone */}
         <div>
           <FieldLabel icon={<Phone className="w-4 h-4" />}>
-            رقم الهاتف
+            رقم الجوال
           </FieldLabel>
           <Input
             type="tel"
@@ -191,39 +199,40 @@ export default function InsurancePage() {
             onChange={(e) =>
               setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))
             }
-            className={FIELD_CLASS}
+            className={`${FIELD_CLASS} tabular-nums text-left`}
             dir="ltr"
             required
           />
         </div>
 
-        {/* Birth date */}
-        <div>
-          <FieldLabel icon={<Calendar className="w-4 h-4" />}>
-            تاريخ الميلاد
-          </FieldLabel>
-          <input
-            type="date"
-            value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
-            className={FIELD_CLASS}
-            style={{ colorScheme: "light" }}
-          />
-        </div>
+        {/* Dates grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <FieldLabel icon={<Calendar className="w-4 h-4" />}>
+              تاريخ الميلاد
+            </FieldLabel>
+            <input
+              type="date"
+              value={birthDate}
+              onChange={(e) => setBirthDate(e.target.value)}
+              className={`${FIELD_CLASS} tabular-nums`}
+              style={{ colorScheme: "light" }}
+            />
+          </div>
 
-        {/* Policy start date */}
-        <div>
-          <FieldLabel icon={<Calendar className="w-4 h-4" />}>
-            تاريخ بدء الوثيقة
-          </FieldLabel>
-          <input
-            type="date"
-            value={insuranceStartDate}
-            onChange={(e) => setInsuranceStartDate(e.target.value)}
-            className={FIELD_CLASS}
-            style={{ colorScheme: "light" }}
-            required
-          />
+          <div>
+            <FieldLabel icon={<Calendar className="w-4 h-4" />}>
+              تاريخ بدء الوثيقة
+            </FieldLabel>
+            <input
+              type="date"
+              value={insuranceStartDate}
+              onChange={(e) => setInsuranceStartDate(e.target.value)}
+              className={`${FIELD_CLASS} tabular-nums`}
+              style={{ colorScheme: "light" }}
+              required
+            />
+          </div>
         </div>
 
         {/* Vehicle usage */}
@@ -231,140 +240,149 @@ export default function InsurancePage() {
           <FieldLabel icon={<Car className="w-4 h-4" />}>
             الغرض من استخدام المركبة
           </FieldLabel>
-          <select
-            value={vehicleUsage}
-            onChange={(e) => setVehicleUsage(e.target.value)}
-            className={`${FIELD_CLASS} appearance-none cursor-pointer`}
-            required
-          >
-            <option value="">اختر</option>
-            <option value="personal">شخصي</option>
-            <option value="commercial">تجاري</option>
-            <option value="passenger-transport">نقل ركاب</option>
-            <option value="rental">تأجير</option>
-            <option value="cargo-transport">نقل بضائع</option>
-            <option value="freight-vehicle">مركبة شحن</option>
-            <option value="oil-transport">نقل مشتقات نفطية</option>
-          </select>
+          <div className="relative">
+            <select
+              value={vehicleUsage}
+              onChange={(e) => setVehicleUsage(e.target.value)}
+              className={`${FIELD_CLASS} appearance-none cursor-pointer pl-10`}
+              required
+            >
+              <option value="">اختر الغرض من الاستخدام</option>
+              <option value="personal">شخصي</option>
+              <option value="commercial">تجاري</option>
+              <option value="passenger-transport">نقل ركاب</option>
+              <option value="rental">تأجير</option>
+              <option value="cargo-transport">نقل بضائع</option>
+              <option value="freight-vehicle">مركبة شحن</option>
+              <option value="oil-transport">نقل مشتقات نفطية</option>
+            </select>
+            <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+          </div>
         </div>
 
-        {/* Vehicle value */}
-        <div>
-          <FieldLabel icon={<Tag className="w-4 h-4" />}>
-            القيمة التقديرية للمركبة
-          </FieldLabel>
-          <Input
-            type="tel"
-            inputMode="numeric"
-            placeholder="أدخل القيمة التقديرية"
-            value={vehicleValue}
-            onChange={handleVehicleValueChange}
-            className={FIELD_CLASS}
-            dir="rtl"
-            required
-          />
-          {vehicleValue &&
-            (parseInt(vehicleValue) < 10000 ||
-              parseInt(vehicleValue) > 1000000) && (
-              <p className="text-xs text-red-500 mt-1 text-right">
-                القيمة يجب أن تكون بين 10,000 و 1,000,000 ريال
-              </p>
-            )}
+        {/* Value + Year */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <FieldLabel icon={<Tag className="w-4 h-4" />}>
+              القيمة التقديرية للمركبة
+            </FieldLabel>
+            <div className="relative">
+              <Input
+                type="tel"
+                inputMode="numeric"
+                placeholder="مثال: 65000"
+                value={vehicleValue}
+                onChange={handleVehicleValueChange}
+                className={`${FIELD_CLASS} pl-12 tabular-nums ${
+                  valueError ? "border-red-400 bg-red-50" : ""
+                }`}
+                dir="rtl"
+                required
+              />
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
+                ر.س
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <FieldLabel icon={<Calendar className="w-4 h-4" />}>
+              سنة الصنع
+            </FieldLabel>
+            <div className="relative">
+              <select
+                value={vehicleYear}
+                onChange={(e) => setVehicleYear(e.target.value)}
+                className={`${FIELD_CLASS} appearance-none cursor-pointer pl-10 tabular-nums`}
+                required
+              >
+                <option value="">اختر السنة</option>
+                {years.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+            </div>
+          </div>
         </div>
 
-        {/* Vehicle year */}
-        <div>
-          <FieldLabel icon={<Wrench className="w-4 h-4" />}>
-            سنة الصنع
-          </FieldLabel>
-          <select
-            value={vehicleYear}
-            onChange={(e) => setVehicleYear(e.target.value)}
-            className={`${FIELD_CLASS} appearance-none cursor-pointer`}
-            required
-          >
-            <option value="">اختر</option>
-            {years.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
-        </div>
+        {(valueError ||
+          (vehicleValue &&
+            (parseInt(vehicleValue, 10) < 10000 ||
+              parseInt(vehicleValue, 10) > 1000000))) && (
+          <p className="text-xs text-red-600 font-semibold flex items-center gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {valueError || "القيمة التقديرية يجب أن تكون بين 10,000 و 1,000,000 ريال"}
+            </span>
+          </p>
+        )}
 
-        {/* Repair location — pill buttons */}
+        {/* Repair location */}
         <div>
           <FieldLabel icon={<Settings2 className="w-4 h-4" />}>
-            مكان الإصلاح
+            مكان الإصلاح (للتأمين الشامل)
           </FieldLabel>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {[
-              { value: "workshop", label: "الورشة", icon: "🔧" },
-              { value: "agency", label: "الوكالة", icon: "🏢" },
-            ].map(({ value, label, icon }) => (
+              { value: "workshop", label: "الورشة المعتمدة", Icon: Wrench },
+              { value: "agency", label: "الوكالة", Icon: Building2 },
+            ].map(({ value, label, Icon }) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setRepairLocation(value)}
-                className={`h-12 rounded-xl text-sm font-bold border-2 transition-all flex items-center justify-center gap-2 ${
+                className={`h-11 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center justify-center gap-2 ${
                   repairLocation === value
-                    ? "border-[#1976d2] bg-[#1976d2] text-white"
-                    : "border-gray-200 text-gray-600 bg-white hover:border-[#1976d2]/50"
+                    ? "border-[#1565c0] bg-[#1565c0] text-white shadow-sm"
+                    : "border-slate-200 text-slate-600 bg-white hover:border-slate-300"
                 }`}
               >
-                <span>{icon}</span>
-                {label}
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{label}</span>
               </button>
             ))}
           </div>
         </div>
 
-
         {/* Submit */}
         <button
           type="submit"
           disabled={submitting}
-          className="w-full h-13 py-3.5 rounded-xl bg-[#1976d2] hover:bg-[#1565c0] text-white font-bold text-base transition-all disabled:opacity-70 flex items-center justify-center gap-2"
+          className="w-full h-11 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-bold text-sm transition-colors disabled:opacity-70 flex items-center justify-center gap-2 shadow-md shadow-blue-900/15"
         >
           {submitting ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
-            <Search className="w-5 h-5" />
+            <Search className="w-4 h-4" />
           )}
-          إظهار العروض
+          <span>إظهار عروض الأسعار</span>
         </button>
 
         {/* Disclaimer */}
-        <p className="text-[11px] text-gray-500 leading-relaxed text-right">
-          بالضغط على «إظهار العروض» فأنت توافق على منح شركة تأميني الحق في
-          الاستعلام من وزارة التجارة و/أو مركز المعلومات الوطني عن بياناتي
+        <p className="text-xs text-slate-500 leading-relaxed text-right">
+          بالضغط على «إظهار عروض الأسعار» فإنك توافق على منح منصة تأميني صلاحية الاستعلام من وزارة التجارة ومركز المعلومات الوطني للتحقق من البيانات.
         </p>
       </form>
 
       {/* Partner logos */}
-      <div className="mt-5 pt-4 border-t border-gray-100">
-        <div className="flex items-center justify-center gap-4 flex-wrap">
-          <img
-            src="/tameeni-logo.webp"
-            alt="تأميني"
-            className="h-7 w-7 rounded-lg opacity-70"
-          />
+      <div className="mt-5 pt-4 border-t border-slate-100">
+        <div className="flex items-center justify-center gap-6 flex-wrap">
           <img
             src="/NIC-logo.png"
-            alt="NIC"
-            className="h-6 object-contain opacity-60"
+            alt="مركز المعلومات الوطني"
+            className="h-6 object-contain opacity-80"
           />
           <img
             src="/nafad-logo-new.png"
-            alt="نافذ"
-            className="h-6 object-contain opacity-60"
+            alt="نفاذ"
+            className="h-6 object-contain opacity-80"
           />
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] font-bold text-gray-400">IA</span>
-            <span className="text-[10px] text-gray-400">
-              Insurance Authority
-            </span>
-          </div>
+          <span className="text-[11px] font-bold text-slate-500">
+            مرخص من هيئة التأمين
+          </span>
         </div>
       </div>
     </StepShell>

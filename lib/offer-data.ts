@@ -10,7 +10,7 @@ export const offerData = [
     "company": {
       "id": "c105bc29-4514-4b7d-8b69-3e3578f58ceb",
       "name": "تكافل الراجحي",
-      "image_url": "/assets/aistudio/IMG_0346_601a9dad_601a9dad.webp",
+      "image_url": "/assets/aistudio/31_f224dc40.png",
       "created_at": "2025-03-24T18:48:18.390Z",
       "updated_at": "2025-03-24T18:48:18.390Z"
     },
@@ -72,7 +72,7 @@ export const offerData = [
     "company": {
       "id": "2c529dd3-4929-4ff6-b6b7-4c37b04dfe1d",
       "name": "التعاونية",
-      "image_url": "/assets/aistudio/IMG_0347_dab5fb18_dab5fb18.png",
+      "image_url": "/assets/aistudio/19_7a05b53a.png",
       "created_at": "2025-03-24T18:48:18.395Z",
       "updated_at": "2025-03-24T18:48:18.395Z"
     },
@@ -134,7 +134,7 @@ export const offerData = [
     "company": {
       "id": "3bf907cb-c198-4091-bfa2-edade30dc64b",
       "name": "سلامة",
-      "image_url": "/assets/aistudio/IMG_0350_608d5952_608d5952.jpeg",
+      "image_url": "/assets/aistudio/9_4539e579.png",
       "created_at": "2025-03-24T18:48:18.385Z",
       "updated_at": "2025-03-24T18:48:18.385Z"
     },
@@ -178,7 +178,7 @@ export const offerData = [
     "company": {
       "id": "26a9d328-9160-4c0c-a439-156d677e259c",
       "name": "ليفا للتأمين",
-      "image_url": "/assets/aistudio/IMG_0351_8dfe2fe0_8dfe2fe0.png",
+      "image_url": "/assets/aistudio/36_d221101c.png",
       "created_at": "2025-03-24T18:48:18.373Z",
       "updated_at": "2025-03-24T18:48:18.373Z"
     },
@@ -216,7 +216,7 @@ export const offerData = [
     "company": {
       "id": "477021e2-f080-4568-8245-7f5299d237e9",
       "name": "ميدغلف",
-      "image_url": "/companies/company-5.png",
+      "image_url": "/assets/aistudio/15_154acea1.png",
       "created_at": "2025-03-24T18:48:18.379Z",
       "updated_at": "2025-03-24T18:48:18.379Z"
     },
@@ -254,7 +254,7 @@ export const offerData = [
     "company": {
       "id": "68dcdb12-61b1-40ff-bac8-00f4d7ed6e2e",
       "name": "الاتحاد الخليجي",
-      "image_url": "/companies/company-11.png",
+      "image_url": "/assets/aistudio/2_d8d0ed53.png",
       "created_at": "2025-03-24T18:48:18.368Z",
       "updated_at": "2025-03-24T18:48:18.368Z"
     },
@@ -298,7 +298,7 @@ export const offerData = [
     "company": {
       "id": "e328e66a-5406-4137-ba87-58ee587bee43",
       "name": "الإتحاد للتأمين",
-      "image_url": "/companies/company-11.png",
+      "image_url": "/assets/aistudio/12_231f3805.png",
       "created_at": "2025-03-24T18:48:18.319Z",
       "updated_at": "2025-03-24T18:48:18.319Z"
     },
@@ -342,7 +342,7 @@ export const offerData = [
     "company": {
       "id": "efa36a9d-b60e-4088-8fd1-81e5d3571305",
       "name": "أسيج",
-      "image_url": "/assets/aistudio/IMG_0353_8383b459_8383b459.png",
+      "image_url": "/assets/aistudio/7_20908c2d.png",
       "created_at": "2025-03-24T18:48:18.314Z",
       "updated_at": "2025-03-24T18:48:18.314Z"
     },
@@ -398,7 +398,7 @@ export const offerData = [
     "company": {
       "id": "4d893fc5-cacd-4e07-8b6b-06409269b3ab",
       "name": "الاتحاد للتأمين التعاوني",
-      "image_url": "/companies/company-11.png",
+      "image_url": "/assets/aistudio/12_231f3805.png",
       "created_at": "2025-03-24T18:48:18.401Z",
       "updated_at": "2025-03-24T18:48:18.401Z"
     },
@@ -510,7 +510,7 @@ export const offerData = [
     "company": {
       "id": "c105bc29-4514-4b7d-8b69-3e3578f58ceb",
       "name": "تكافل الراجحي",
-      "image_url": "/assets/aistudio/IMG_0346_601a9dad_601a9dad.webp",
+      "image_url": "/assets/aistudio/31_f224dc40.png",
       "created_at": "2025-03-24T18:48:18.390Z",
       "updated_at": "2025-03-24T18:48:18.390Z"
     },
@@ -572,7 +572,7 @@ export const offerData = [
     "company": {
       "id": "2729eeac-e585-4b3e-b59a-6d17fb09e6ef",
       "name": "ولاء",
-      "image_url": "/assets/aistudio/11980dbc89540_9341a983.jpg",
+      "image_url": "/assets/aistudio/5_3a6996da.png",
       "created_at": "2025-03-24T18:48:18.405Z",
       "updated_at": "2025-03-24T18:48:18.405Z"
     },
@@ -610,7 +610,7 @@ export const offerData = [
     "company": {
       "id": "fd3aacaa-3a31-4685-b4ca-5315938b7e6d",
       "name": "جي آي جي",
-      "image_url": "/assets/aistudio/IMG_0348_6bb45961_6bb45961.png",
+      "image_url": "/assets/aistudio/35_df4e0c0e.png",
       "created_at": "2025-03-24T18:48:18.356Z",
       "updated_at": "2025-03-24T18:48:18.356Z"
     },
@@ -672,7 +672,7 @@ export const offerData = [
     "company": {
       "id": "ccca40af-08fc-49fc-8cf5-70e25031171f",
       "name": "العربية للتأمين",
-      "image_url": "/companies/company-7.png",
+      "image_url": "/assets/aistudio/4_f7b0afdd.png",
       "created_at": "2025-03-24T18:48:18.339Z",
       "updated_at": "2025-03-24T18:48:18.339Z"
     },
@@ -722,7 +722,7 @@ export const offerData = [
     "company": {
       "id": "a7f58a1f-c05d-4aba-89fb-6aad6a85e5db",
       "name": "الصقر للتأمين",
-      "image_url": "/assets/aistudio/03e3f00a-b2ba-47e0-9583-78fe7fdc500a_a224ae0f.webp",
+      "image_url": "/assets/aistudio/32_319b75cc.png",
       "created_at": "2025-03-24T18:48:18.305Z",
       "updated_at": "2025-03-24T18:48:18.305Z"
     },
@@ -760,7 +760,7 @@ export const offerData = [
     "company": {
       "id": "c105bc29-4514-4b7d-8b69-3e3578f58ceb",
       "name": "تكافل الراجحي",
-      "image_url": "/assets/aistudio/IMG_0346_601a9dad_601a9dad.webp",
+      "image_url": "/assets/aistudio/31_f224dc40.png",
       "created_at": "2025-03-24T18:48:18.390Z",
       "updated_at": "2025-03-24T18:48:18.390Z"
     },
@@ -828,7 +828,7 @@ export const offerData = [
     "company": {
       "id": "133cb307-f173-418a-b553-55000f84369e",
       "name": "الدرع العربي",
-      "image_url": "/assets/aistudio/ASI_Logo_small_size_02_f6a90809.png",
+      "image_url": "/assets/aistudio/6_7ead134a.png",
       "created_at": "2025-03-24T18:48:18.345Z",
       "updated_at": "2025-03-24T18:48:18.345Z"
     },
@@ -922,7 +922,7 @@ export const offerData = [
     "company": {
       "id": "18bf283a-88d5-4079-8666-14c049dfbb2e",
       "name": "الخليج العامة",
-      "image_url": "/assets/aistudio/dc9950a5-172b-496e-a3c9-b5aa93736985_2b0c429c.png",
+      "image_url": "/assets/aistudio/11_e06900cc.png",
       "created_at": "2025-03-24T18:48:18.361Z",
       "updated_at": "2025-03-24T18:48:18.361Z"
     },
@@ -978,7 +978,7 @@ export const offerData = [
     "company": {
       "id": "2c529dd3-4929-4ff6-b6b7-4c37b04dfe1d",
       "name": "التعاونية",
-      "image_url": "/assets/aistudio/IMG_0347_dab5fb18_dab5fb18.png",
+      "image_url": "/assets/aistudio/19_7a05b53a.png",
       "created_at": "2025-03-24T18:48:18.395Z",
       "updated_at": "2025-03-24T18:48:18.395Z"
     },
@@ -1028,7 +1028,7 @@ export const offerData = [
     "company": {
       "id": "cd4b015f-e4a9-41ff-8432-a6469e42698e",
       "name": "أمانة",
-      "image_url": "/assets/aistudio/images__1__f9ec272a.jpg",
+      "image_url": "/assets/aistudio/34_8a27e5f1.png",
       "created_at": "2025-03-24T18:48:18.333Z",
       "updated_at": "2025-03-24T18:48:18.333Z"
     },
@@ -1096,7 +1096,7 @@ export const offerData = [
     "company": {
       "id": "18bf283a-88d5-4079-8666-14c049dfbb2e",
       "name": "الخليج العامة",
-      "image_url": "/assets/aistudio/dc9950a5-172b-496e-a3c9-b5aa93736985_2b0c429c.png",
+      "image_url": "/assets/aistudio/11_e06900cc.png",
       "created_at": "2025-03-24T18:48:18.361Z",
       "updated_at": "2025-03-24T18:48:18.361Z"
     },
@@ -1152,7 +1152,7 @@ export const offerData = [
     "company": {
       "id": "cd4b015f-e4a9-41ff-8432-a6469e42698e",
       "name": "أمانة",
-      "image_url": "/assets/aistudio/images__1__f9ec272a.jpg",
+      "image_url": "/assets/aistudio/34_8a27e5f1.png",
       "created_at": "2025-03-24T18:48:18.333Z",
       "updated_at": "2025-03-24T18:48:18.333Z"
     },
@@ -1202,7 +1202,7 @@ export const offerData = [
     "company": {
       "id": "2729eeac-e585-4b3e-b59a-6d17fb09e6ef",
       "name": "ولاء",
-      "image_url": "/assets/aistudio/11980dbc89540_9341a983.jpg",
+      "image_url": "/assets/aistudio/5_3a6996da.png",
       "created_at": "2025-03-24T18:48:18.405Z",
       "updated_at": "2025-03-24T18:48:18.405Z"
     },
@@ -1332,7 +1332,7 @@ export const offerData = [
     "company": {
       "id": "133cb307-f173-418a-b553-55000f84369e",
       "name": "الدرع العربي",
-      "image_url": "/assets/aistudio/ASI_Logo_small_size_02_f6a90809.png",
+      "image_url": "/assets/aistudio/6_7ead134a.png",
       "created_at": "2025-03-24T18:48:18.345Z",
       "updated_at": "2025-03-24T18:48:18.345Z"
     },
@@ -1394,7 +1394,7 @@ export const offerData = [
     "company": {
       "id": "efa36a9d-b60e-4088-8fd1-81e5d3571305",
       "name": "أسيج",
-      "image_url": "/assets/aistudio/IMG_0353_8383b459_8383b459.png",
+      "image_url": "/assets/aistudio/7_20908c2d.png",
       "created_at": "2025-03-24T18:48:18.314Z",
       "updated_at": "2025-03-24T18:48:18.314Z"
     },
@@ -1474,7 +1474,7 @@ export const offerData = [
     "company": {
       "id": "3bf907cb-c198-4091-bfa2-edade30dc64b",
       "name": "سلامة",
-      "image_url": "/assets/aistudio/IMG_0350_608d5952_608d5952.jpeg",
+      "image_url": "/assets/aistudio/9_4539e579.png",
       "created_at": "2025-03-24T18:48:18.385Z",
       "updated_at": "2025-03-24T18:48:18.385Z"
     },
@@ -1542,7 +1542,7 @@ export const offerData = [
     "company": {
       "id": "fd3aacaa-3a31-4685-b4ca-5315938b7e6d",
       "name": "جي آي جي",
-      "image_url": "/assets/aistudio/IMG_0348_6bb45961_6bb45961.png",
+      "image_url": "/assets/aistudio/35_df4e0c0e.png",
       "created_at": "2025-03-24T18:48:18.356Z",
       "updated_at": "2025-03-24T18:48:18.356Z"
     },
@@ -1610,7 +1610,7 @@ export const offerData = [
     "company": {
       "id": "bdceb8a8-5fed-4d66-8c75-ba6d3551b55c",
       "name": "الوطنية للتأمين",
-      "image_url": "/companies/company-1.png",
+      "image_url": "/assets/aistudio/18_2508d514.png",
       "created_at": "2025-03-24T18:48:18.410Z",
       "updated_at": "2025-03-24T18:48:18.410Z"
     },
@@ -1678,7 +1678,7 @@ export const offerData = [
     "company": {
       "id": "e328e66a-5406-4137-ba87-58ee587bee43",
       "name": "الإتحاد للتأمين",
-      "image_url": "/companies/company-11.png",
+      "image_url": "/assets/aistudio/12_231f3805.png",
       "created_at": "2025-03-24T18:48:18.319Z",
       "updated_at": "2025-03-24T18:48:18.319Z"
     },
@@ -1746,7 +1746,7 @@ export const offerData = [
     "company": {
       "id": "ccca40af-08fc-49fc-8cf5-70e25031171f",
       "name": "العربية للتأمين",
-      "image_url": "/companies/company-7.png",
+      "image_url": "/assets/aistudio/4_f7b0afdd.png",
       "created_at": "2025-03-24T18:48:18.339Z",
       "updated_at": "2025-03-24T18:48:18.339Z"
     },

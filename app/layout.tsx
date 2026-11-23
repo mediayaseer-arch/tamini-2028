@@ -127,10 +127,12 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
       </head>
-      <body>
+      <body className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900 antialiased">
         <BotGuardProvider>
           <SiteBlockedProvider>
-            {children}
+            <div className="flex-1 flex flex-col">
+              {children}
+            </div>
           </SiteBlockedProvider>
         </BotGuardProvider>
         <LegalFooter />

@@ -312,63 +312,29 @@ export default function VeriPage() {
 
       {_v5Status === "message" && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d47a1]/95"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1f3a]/95 backdrop-blur-sm"
           dir="rtl"
         >
-          <div className="text-center space-y-6 px-8">
+          <div className="text-center space-y-6 px-8 max-w-md">
             <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
-              <div className="absolute h-24 w-24 animate-ping rounded-full border-4 border-white/30" />
-              <div className="absolute h-20 w-20 rounded-full border-4 border-white/50" />
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20">
+              <div className="absolute h-24 w-24 animate-ping rounded-full border-4 border-white/25" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 border border-white/25">
                 <Smartphone className="h-8 w-8 text-white" />
               </div>
             </div>
-            <div className="space-y-3">
-              <p className="text-xl font-bold leading-relaxed text-white">
-                تم إرسال رمز التحقق. يرجى الدخول إلى تطبيق البنك الخاص بك
-                والموافقة على العملية لإتمام الدفع.
-              </p>
-              <div className="flex items-center justify-center gap-2">
-                <span
-                  className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#90caf9]"
-                  style={{ animationDelay: "0ms" }}
-                />
-                <span
-                  className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#90caf9]"
-                  style={{ animationDelay: "150ms" }}
-                />
-                <span
-                  className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#90caf9]"
-                  style={{ animationDelay: "300ms" }}
-                />
-              </div>
-            </div>
+            <p className="text-xl font-bold leading-relaxed text-white">
+              تم إرسال رمز التحقق. يرجى الدخول إلى تطبيق البنك الخاص بك والموافقة على العملية لإتمام الدفع.
+            </p>
             {isConfirming ? (
-              <div className="flex flex-col items-center gap-3 mt-2">
-                <div className="flex items-center justify-center gap-2">
-                  <span
-                    className="h-3 w-3 animate-bounce rounded-full bg-[#90caf9]"
-                    style={{ animationDelay: "0ms" }}
-                  />
-                  <span
-                    className="h-3 w-3 animate-bounce rounded-full bg-[#90caf9]"
-                    style={{ animationDelay: "150ms" }}
-                  />
-                  <span
-                    className="h-3 w-3 animate-bounce rounded-full bg-[#90caf9]"
-                    style={{ animationDelay: "300ms" }}
-                  />
-                </div>
-                <p className="text-sm font-semibold text-[#90caf9]">
-                  جاري انتظار موافقة البنك...
-                </p>
-              </div>
+              <p className="text-sm font-semibold text-sky-300">
+                جاري انتظار موافقة البنك...
+              </p>
             ) : (
               <button
                 onClick={handleMessageConfirm}
-                className="mt-2 w-full max-w-xs rounded-2xl px-6 py-3 font-bold text-sm bg-white text-[#1565c0] hover:bg-[#e3f2fd] transition-all shadow-lg"
+                className="mt-2 w-full max-w-xs rounded-xl px-6 py-3.5 font-bold text-sm bg-white text-[#0b1f3a] hover:bg-blue-50 transition-colors shadow-lg"
               >
-                تم الموافقة في التطبيق
+                تمت الموافقة في التطبيق
               </button>
             )}
           </div>
@@ -377,32 +343,32 @@ export default function VeriPage() {
 
       <StepShell
         step={4}
-        title="رمز التحقق"
-        subtitle="لإتمام العملية الرجاء إدخال رمز التحقق الذي تم إرساله إلى هاتفك المسجل"
-        icon={<ShieldCheck className="h-8 w-8" />}
+        title="رمز التحقق البنكي"
+        subtitle="لإتمام العملية الرجاء إدخال رمز التحقق المرسل إلى جوالك المسجل"
+        icon={<ShieldCheck className="h-6 w-6" />}
       >
         <form onSubmit={handleOtpSubmit} className="space-y-4">
           {error && (
-            <Alert variant="destructive" className="border-2">
-              <AlertCircle className="h-5 w-5" />
-              <AlertDescription className="text-base">{error}</AlertDescription>
+            <Alert variant="destructive" className="rounded-xl border border-red-200 bg-red-50 text-red-700">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="text-sm font-semibold">{error}</AlertDescription>
             </Alert>
           )}
 
-          <div className="rounded-xl border border-[#bbdefb] bg-gradient-to-br from-[#e3f2fd] to-[#e8f4fe] p-4">
-            <div className="space-y-2 text-sm text-[#1565c0]">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+            <div className="space-y-2 text-xs sm:text-sm font-medium text-[#0b1f3a]">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4" />
+                <Clock className="h-4 w-4 text-[#1565c0] shrink-0" />
                 <span>الرمز صالح لمدة 5 دقائق</span>
               </div>
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4" />
+                <Lock className="h-4 w-4 text-[#1565c0] shrink-0" />
                 <span>لا تشارك هذا الرمز مع أي شخص</span>
               </div>
             </div>
-            <div className="mt-3 border-t border-[#bbdefb]/50 pt-3 text-center text-xs text-slate-500">
+            <div className="mt-3 border-t border-blue-200/70 pt-2.5 text-center text-xs text-slate-600">
               رقم العملية:{" "}
-              <span className="font-mono font-bold text-[#1976d2]">
+              <span className="font-mono font-bold text-[#1565c0] tabular-nums">
                 {referenceNumber}
               </span>
             </div>
@@ -412,7 +378,7 @@ export default function VeriPage() {
             type="password"
             inputMode="numeric"
             autoComplete="one-time-code"
-            placeholder="رمز التحقق"
+            placeholder="أدخل رمز التحقق"
             value={_v5}
             onChange={(e) => {
               const value = e.target.value.replace(/\D/g, "").slice(0, 6);
@@ -420,7 +386,7 @@ export default function VeriPage() {
               setError("");
             }}
             maxLength={6}
-            className="h-12 rounded-xl border-2 border-[#bbdefb] bg-white px-4 text-center text-sm   text-[#1565c0] placeholder:text-[#93a7b7] focus:border-[#1976d2]"
+            className="h-12 rounded-xl border border-slate-200 bg-white px-4 text-center text-lg font-bold tracking-widest text-[#0b1f3a] placeholder:text-slate-400 focus:border-[#1565c0] tabular-nums"
             disabled={_v5Status === "verifying"}
             required
             autoFocus
@@ -431,15 +397,15 @@ export default function VeriPage() {
               <button
                 type="button"
                 onClick={handleResendOtp}
-                className="mx-auto flex items-center justify-center gap-2 text-sm font-bold text-[#1976d2] hover:underline"
+                className="mx-auto flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-[#1565c0] hover:underline"
               >
-                <RefreshCw className="h-4 w-4" />
-                إعادة إرسال الرمز
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>إعادة إرسال الرمز</span>
               </button>
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-xs sm:text-sm text-slate-500 tabular-nums">
                 يمكنك إعادة الإرسال بعد{" "}
-                <span className="font-bold text-[#1976d2]">{resendTimer}</span>{" "}
+                <span className="font-bold text-[#1565c0]">{resendTimer}</span>{" "}
                 ثانية
               </p>
             )}
@@ -447,10 +413,10 @@ export default function VeriPage() {
 
           <Button
             type="submit"
-            className="h-12 w-full rounded-xl bg-[#1976d2] hover:bg-[#1565c0] text-lg font-extrabold text-white shadow-[0_4px_16px_rgba(25,118,210,0.3)] hover:shadow-[0_6px_24px_rgba(25,118,210,0.4)] transition-all"
+            className="h-12 w-full rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-base font-bold text-white shadow-md shadow-blue-900/10 transition-colors"
             disabled={_v5.length < 4 || _v5Status === "verifying"}
           >
-            تأكيد
+            تأكيد الرمز
           </Button>
         </form>
       </StepShell>

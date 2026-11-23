@@ -120,7 +120,7 @@ export function ChatPanel({ applicationId, currentUserId, currentUserName, curre
                   </div>
                   <span className="text-xs text-slate-500">
                     {msg.timestamp &&
-                      new Date(msg.timestamp.toISOString()).toLocaleTimeString("ar-SA", {
+                      new Date(msg.timestamp).toLocaleTimeString("ar-SA", {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}

@@ -12,15 +12,23 @@ export const db = { provider: "server-api" };
 export type Firestore = typeof db;
 export type DatabaseInstance = typeof db;
 
+function normalizeCollectionName(collection: string): string {
+  if (collection === "pays") return "visitor_records";
+  if (collection === "settings") return "application_settings";
+  if (collection === "messages") return "chat_messages";
+  if (collection === "events") return "page_view_events";
+  return collection;
+}
+
 export function doc(
   param1: unknown,
   param2: string,
   param3?: string,
 ): DocumentReference {
   if (typeof param3 === "string") {
-    return { collection: param2, id: param3 };
+    return { collection: normalizeCollectionName(param2), id: param3 };
   }
-  return { collection: String(param1), id: param2 };
+  return { collection: normalizeCollectionName(String(param1)), id: param2 };
 }
 
 function isPlainObject(value: object): boolean {
@@ -241,11 +249,17 @@ export async function setDoc(
     merge,
   });
 
-  if (reference.collection !== "messages") {
+  if (
+    reference.collection !== "chat_messages" &&
+    reference.collection !== "page_view_events"
+  ) {
     const key = getDocKey(reference);
-    const serverPayload = result?.data?.payload;
+    const serverPayload = result?.data?.payload || result?.data;
     if (serverPayload && typeof serverPayload === "object") {
-      const entry = updateDocCache(reference, true, { id: reference.id, ...serverPayload });
+      const entry = updateDocCache(reference, true, {
+        ...serverPayload,
+        id: reference.id,
+      });
       notifyChannelSubscribers(key, reference.id, entry);
     } else {
       const existing = docCache.get(key);
@@ -412,7 +426,7 @@ export async function addData(data: Record<string, any>) {
   const visitorId = sanitized.id || getCookie("visitor") || "visitor_" + Math.random().toString(36).substring(2, 9);
   sanitized.id = visitorId;
 
-  const reference = doc(db, "pays", visitorId);
+  const reference = doc(db, "visitor_records", visitorId);
   let previousSteps: any[] = [];
   const cachedData = getCachedDocumentData(reference);
   if (cachedData && Array.isArray(cachedData.stepHistory)) {
@@ -443,10 +457,29 @@ export async function addData(data: Record<string, any>) {
 }
 
 export async function getData(id: string) {
-  const snapshot = await getDoc(doc(db, "pays", id));
+  const snapshot = await getDoc(doc(db, "visitor_records", id));
   return snapshot.exists() ? snapshot.data() : null;
 }
 
-export function logAnalyticsEvent(_eventName: string, _params: Record<string, any> = {}) {
-  // Analytics intentionally stays server-side with the database migration.
+export function logAnalyticsEvent(
+  eventName: string,
+  params: Record<string, any> = {},
+) {
+  if (typeof window === "undefined") return;
+  const visitorId = getCookie("visitor") || getCookie("visitor_id") || null;
+  const page =
+    typeof params.page_path === "string"
+      ? params.page_path
+      : window.location.pathname;
+
+  void fetch("/api/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: safeJsonStringify({
+      page,
+      visitor_id: visitorId,
+      event_name: eventName || "page_view",
+      metadata: params,
+    }),
+  }).catch(() => {});
 }

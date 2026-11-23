@@ -3,421 +3,994 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FullPageLoader } from "@/components/loader";
+import { SarSymbol } from "@/components/sar-symbol";
 import {
-  ShieldCheck,
-  Clock,
-  CheckCircle2,
-  ArrowLeft,
   Car,
-  FileSearch,
-  CreditCard,
-  Star,
-  Headphones,
-  Lock,
-  Loader2,
+  ShieldCheck,
+  Shield,
+  FileText,
+  CheckCircle2,
+  ChevronDown,
   ChevronLeft,
-  Zap,
-  BadgeCheck,
-  TrendingUp,
-  Users,
+  HelpCircle,
+  Loader2,
+  Menu,
+  X,
+  Building2,
+  ArrowLeft,
 } from "lucide-react";
 
 const companies = [
-  { name: "تكافل الراجحي", img: "/assets/aistudio/IMG_0346_601a9dad_601a9dad.webp" },
-  { name: "التعاونية", img: "/assets/aistudio/IMG_0347_dab5fb18_dab5fb18.png" },
-  { name: "سلامة", img: "/assets/aistudio/IMG_0350_608d5952_608d5952.jpeg" },
-  { name: "ليفا للتأمين", img: "/assets/aistudio/IMG_0351_8dfe2fe0_8dfe2fe0.png" },
-  { name: "بروج للتأمين", img: "/assets/aistudio/images__2__8401ef11.png" },
-  { name: "الدرع العربي", img: "/assets/aistudio/ASI_Logo_small_size_02_f6a90809.png" },
-  { name: "أسيج", img: "/assets/aistudio/IMG_0353_8383b459_8383b459.png" },
-  { name: "ولاء للتأمين", img: "/assets/aistudio/11980dbc89540_9341a983.jpg" },
-  { name: "جي آي جي", img: "/assets/aistudio/IMG_0348_6bb45961_6bb45961.png" },
-  { name: "الصقر للتأمين", img: "/assets/aistudio/03e3f00a-b2ba-47e0-9583-78fe7fdc500a_a224ae0f.webp" },
-  { name: "أليانز", img: "/assets/aistudio/images_83ab9a4e.png" },
-  { name: "الخليجية العامة", img: "/assets/aistudio/dc9950a5-172b-496e-a3c9-b5aa93736985_2b0c429c.png" },
-  { name: "أمانة للتأمين", img: "/assets/aistudio/images__1__f9ec272a.jpg" },
-  { name: "ميدغلف", img: "/companies/company-5.png" },
-  { name: "الاتحاد للتأمين", img: "/companies/company-11.png" },
+  { name: "تكافل الراجحي", img: "/assets/aistudio/31_f224dc40.png" },
+  { name: "التعاونية", img: "/assets/aistudio/19_7a05b53a.png" },
+  { name: "ملاذ للتأمين", img: "/assets/aistudio/3_def38be5.png" },
+  { name: "ولاء للتأمين", img: "/assets/aistudio/5_3a6996da.png" },
+  { name: "الدرع العربي", img: "/assets/aistudio/6_7ead134a.png" },
+  { name: "ميدغلف", img: "/assets/aistudio/15_154acea1.png" },
+  { name: "جي آي جي", img: "/assets/aistudio/35_df4e0c0e.png" },
+  { name: "ليفا للتأمين", img: "/assets/aistudio/36_d221101c.png" },
+  { name: "تري للتأمين", img: "/assets/aistudio/40_5c34c60d.png" },
+  { name: "سلامة للتأمين", img: "/assets/aistudio/9_4539e579.png" },
+  { name: "أسيج", img: "/assets/aistudio/7_20908c2d.png" },
+  { name: "الصقر للتأمين", img: "/assets/aistudio/32_319b75cc.png" },
+  { name: "إتحاد الخليج الأهلية", img: "/assets/aistudio/2_d8d0ed53.png" },
+  { name: "الوطنية للتأمين", img: "/assets/aistudio/18_2508d514.png" },
+  { name: "أمانة للتأمين", img: "/assets/aistudio/34_8a27e5f1.png" },
+  { name: "العربية للتأمين", img: "/assets/aistudio/4_f7b0afdd.png" },
+  { name: "المتكاملة للتأمين", img: "/assets/aistudio/10_ecfb87e6.png" },
+  { name: "الخليجية العامة", img: "/assets/aistudio/11_e06900cc.png" },
+  { name: "الاتحاد للتأمين", img: "/assets/aistudio/12_231f3805.png" },
+  { name: "الجزيرة تكافل", img: "/assets/aistudio/13_0b9998e6.png" },
+  { name: "أورينت للتأمين", img: "/assets/aistudio/42_ea1b8b2d.png" },
+  { name: "سايكو للتأمين", img: "/assets/aistudio/232_ed76bafa.png" },
 ];
 
-const steps = [
-  {
-    num: "01",
-    icon: <Car className="w-6 h-6" />,
-    title: "أدخل بيانات المركبة",
-    desc: "رقم الهوية ونوع المركبة فقط",
-    gradient: "from-[#1976d2] to-[#42a5f5]",
-    bg: "bg-blue-50",
-    border: "border-blue-100",
-  },
-  {
-    num: "02",
-    icon: <FileSearch className="w-6 h-6" />,
-    title: "قارن العروض",
-    desc: "عروض فورية من أكثر من 20 شركة",
-    gradient: "from-emerald-500 to-emerald-400",
-    bg: "bg-emerald-50",
-    border: "border-emerald-100",
-  },
-  {
-    num: "03",
-    icon: <CreditCard className="w-6 h-6" />,
-    title: "اشترِ وثيقتك",
-    desc: "ادفع إلكترونيًا واستلم فورًا",
-    gradient: "from-violet-500 to-violet-400",
-    bg: "bg-violet-50",
-    border: "border-violet-100",
-  },
+const categoryTabs = [
+  { id: "cars", label: "السيارات", icon: Car },
+  { id: "tpl", label: "ضد الغير", icon: Shield },
+  { id: "comp", label: "التأمين الشامل", icon: ShieldCheck },
+  { id: "transfer", label: "نقل الملكية", icon: FileText },
 ];
 
-const features = [
+const plusPerks = [
   {
-    icon: <ShieldCheck className="w-5 h-5" />,
-    title: "شركات تأمين معتمدة",
-    desc: "جميع الشركات مرخصة من البنك المركزي السعودي",
-    gradient: "from-blue-500 to-blue-600",
-    light: "bg-blue-50",
+    name: "وقت اللياقة",
+    subtitle: "خصومات حصرية على اشتراكات الأندية الرياضية",
+    badge: "خصم حصري",
+    logo: "/assets/aistudio/fc7acea7-3130-4f13-93f5-28433863b672_33d79a16.png",
+    cover: "/assets/aistudio/1f6af5eb-264b-45b1-a833-038f7f6a411c_8b487dfc.png",
   },
   {
-    icon: <Clock className="w-5 h-5" />,
-    title: "إصدار فوري",
-    desc: "وثيقتك جاهزة خلال دقائق بعد الدفع",
-    gradient: "from-emerald-500 to-emerald-600",
-    light: "bg-emerald-50",
+    name: "موجز",
+    subtitle: "تقرير سجل وتاريخ المركبة قبل الشراء والتأمين",
+    badge: "تقارير معتمدة",
+    logo: "/assets/aistudio/mojaz-logo_9171ab76.png",
   },
   {
-    icon: <Lock className="w-5 h-5" />,
-    title: "دفع آمن 100%",
-    desc: "بوابة دفع مشفرة بأعلى معايير الأمان",
-    gradient: "from-amber-500 to-orange-500",
-    light: "bg-amber-50",
+    name: "سويتر",
+    subtitle: "عروض غسيل وعناية متنقلة لسيارتك في موقعك",
+    badge: "عناية بالسيارة",
+    logo: "/assets/aistudio/sweater_58cab654.png",
   },
   {
-    icon: <Star className="w-5 h-5" />,
-    title: "أفضل الأسعار",
-    desc: "خصومات حصرية تصل إلى 40%",
-    gradient: "from-rose-500 to-pink-500",
-    light: "bg-rose-50",
-  },
-  {
-    icon: <Headphones className="w-5 h-5" />,
-    title: "دعم فني متواصل",
-    desc: "فريق دعم متخصص على مدار الساعة",
-    gradient: "from-cyan-500 to-teal-500",
-    light: "bg-cyan-50",
+    name: "SunGard",
+    subtitle: "خصم فوري على التظليل الحراري وحماية الطلاء",
+    badge: "حماية وتظليل",
+    logo: "/assets/aistudio/1c732d91-315c-493b-86bf-ad6ef8379ddb_84560dea.png",
   },
 ];
 
-const stats = [
-  { icon: <Users className="w-5 h-5" />, val: "+20", label: "شركة تأمين معتمدة", suffix: "" },
-  { icon: <BadgeCheck className="w-5 h-5" />, val: "100", label: "وثيقة تم إصدارها", suffix: "K+" },
-  { icon: <TrendingUp className="w-5 h-5" />, val: "40", label: "كاش باك يصل إلى", suffix: "%" },
+const individualProducts = [
+  {
+    title: "السيارات - ضد الغير",
+    desc: "التغطية النظامية الإلزامية بأقل سعر يبدأ من 499 ريال مع ربط فوري بالمرور",
+    price: 499,
+    img: "/assets/aistudio/motor-hero_41c0b805.webp",
+  },
+  {
+    title: "التأمين الشامل",
+    desc: "حماية متكاملة لمركبتك وللطرف الثالث تبدأ من 900 ريال بخيار الوكالة والورش",
+    price: 900,
+    img: "/motor-hero.webp",
+  },
+  {
+    title: "نقل ملكية مركبة",
+    desc: "إصدار فوري لوثيقة التأمين المرتبطة بإجراءات نقل الملكية عبر أبشر ونجم",
+    price: null,
+    badge: "إصدار فوري",
+    img: "/motor-hero.webp",
+  },
+];
+
+const businessProducts = [
+  {
+    title: "تأمين أساطيل المركبات",
+    desc: "تغطية شاملة وضد الغير لمركبات المنشآت والشركات بأسعار تنافسية",
+    price: null,
+    badge: "أسعار تنافسية",
+    img: "/motor-hero.webp",
+  },
+  {
+    title: "مركبات النقل التجاري",
+    desc: "حلول تأمينية معتمدة لسيارات التوصيل والشحن التجاري مع ربط فوري",
+    price: null,
+    badge: "ربط فوري",
+    img: "/motor-hero.webp",
+  },
+  {
+    title: "تأمين مركبات التأجير",
+    desc: "خيارات مرنة لإصلاح الوكالة والورش المعتمدة وتغطية شاملة للأسطول",
+    price: null,
+    badge: "تغطية واسعة",
+    img: "/motor-hero.webp",
+  },
+];
+
+const tplBenefits = [
+  "يغطي الأضرار التي قد تتسبب بها مركبتك لطرف ثالث (مثل إصلاح مركبة شخص آخر أو تعويض أضرار ممتلكاته)",
+  "تغطية المسؤولية المدنية حتى 10 مليون ريال سعودي",
+  "ربط إلكتروني فوري مع نظام المرور ونجم لتجديد الاستمارة",
+  "استرداد نقدي حتى 40% عبر البطاقات البنكية المؤهلة",
+  "إمكانية الإلغاء والاسترداد خلال 15 يوماً بدون مطالبات",
+];
+
+const compBenefits = [
+  "تغطية شاملة لأضرار مركبتك وأضرار الطرف الثالث في الحوادث",
+  "خيار إصلاح الوكالة أو الورش المعتمدة حسب رغبتك",
+  "تغطية الكوارث الطبيعية، البرد، السيول، والحريق والسرقة",
+  "تعويض الحوادث الشخصية للسائق والركاب",
+  "المساعدة على الطريق وخدمة السحب وتغطية الزجاج",
+  "استرداد نقدي حتى 40% وإصدار فوري للوثيقة",
+];
+
+const faqs = [
+  {
+    q: "التأمين ضروري لتجديد الاستمارة؟",
+    a: "نعم، يشترط نظام المرور السعودي وجود وثيقة تأمين مركبة سارية ومربوطة بنظام نجم والمرور لتتمكن من تجديد رخصة السير (الاستمارة) أو إتمام نقل الملكية.",
+  },
+  {
+    q: "كيف أعرف خصم «نجم» حقي؟",
+    a: "بمجرد إدخال رقم الهوية الوطنية أو الإقامة والرقم التسلسلي للمركبة، تقوم منصة تأميني تلقائياً بالاستعلام عن سجل القيادة واحتساب نسبة خصم أحقية (نجم) مباشرة على جميع العروض.",
+  },
+  {
+    q: "وش نظام الرصد الآلي الجديد 2026؟",
+    a: "يقوم نظام الرصد الآلي بالتحقق الإلكتروني المستمر من سريان تأمين المركبات على الطرق، لذا يضمن لك تجديد وثيقتك عبر تأميني وربطها الفوري تجنب أي مخالفات مرورية.",
+  },
+  {
+    q: "أقدر ألغي التأمين وأرجع فلوسي؟",
+    a: "نعم، بموجب أنظمة هيئة التأمين السعودية يحق لك إلغاء الوثيقة واسترداد كامل المبلغ المدفوع خلال 15 يوماً من تاريخ الشراء بشرط عدم وجود أي مطالبات تأمينية.",
+  },
+  {
+    q: "هل هيئة التأمين توحد الأسعار؟",
+    a: "لا، تحدد كل شركة تأمين أسعارها بشكل مستقل بناءً على عوامل التقييم الاكتواري ونوع المركبة وسجل القيادة، ولذلك تساعدك تأميني على مقارنة أكثر من 20 شركة في مكان واحد لاختيار أقل سعر.",
+  },
+  {
+    q: "كم مدة صلاحية وثيقة التأمين؟",
+    a: "تصدر وثائق تأمين المركبات القياسية لمدة سنة ميلادية كاملة (12 شهراً) تبدأ من التاريخ الذي تختاره عند إصدار الوثيقة.",
+  },
 ];
 
 export default function LandingPage() {
   const router = useRouter();
   const [navigating, setNavigating] = useState(false);
+  const [activeCategory, setActiveCategory] = useState("cars");
+  const [audience, setAudience] = useState<"individuals" | "business">(
+    "individuals",
+  );
+  const [openFaq, setOpenFaq] = useState<number>(-1);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const goToForm = () => {
     setNavigating(true);
     router.push("/home-new");
   };
 
+  const handleCategoryClick = (id: string) => {
+    setActiveCategory(id);
+    if (id === "tpl" || id === "comp") {
+      const el = document.getElementById("coverage-cards");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
+    if (id === "transfer") {
+      goToForm();
+    }
+  };
+
+  const activeProducts =
+    audience === "individuals" ? individualProducts : businessProducts;
+
   return (
-    <div className="min-h-screen bg-white" dir="rtl">
+    <div className="min-h-screen bg-white text-[#1c2430]" dir="rtl">
       {navigating && <FullPageLoader />}
 
-      <header className="sticky top-0 z-40 bg-white/70 backdrop-blur-2xl border-b border-gray-100/60">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <img src="/tameeni-logo.webp" alt="تأميني" className="w-9 h-9 rounded-xl shadow-sm" />
-            <span className="text-base font-black text-[#1a2742]">تأميني</span>
-          </div>
-          <div className="hidden md:flex items-center gap-8 text-[13px] font-semibold text-gray-400">
-            <span className="cursor-pointer hover:text-[#1976d2] transition-colors duration-200">تأمين السيارات</span>
-            <span className="cursor-pointer hover:text-[#1976d2] transition-colors duration-200">تأمين المركبات</span>
-            <span className="cursor-pointer hover:text-[#1976d2] transition-colors duration-200">غير ملزم بالشراء</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-gray-400 cursor-pointer hover:text-gray-600 transition-colors">EN</span>
+      {/* Tameeni Top Header */}
+      <header className="sticky top-0 z-40 bg-white border-b border-slate-100">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          {/* Right side (RTL): Menu + Shield Logo */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="القائمة"
+              className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
+            </button>
+            <a href="#" className="flex items-center gap-2 shrink-0">
+              <img
+                src="/assets/aistudio/972cd712-6ef2-4660-9eab-e7484f14ffc6_41f8d560.webp"
+                alt="تأميني"
+                className="w-8 h-8 rounded-lg shadow-xs"
+              />
+              <span className="text-base font-black text-[#0088e8] whitespace-nowrap">
+                تأميني
+              </span>
+            </a>
+          </div>
+
+          {/* Center Nav (Desktop) */}
+          <nav
+            className="hidden md:flex items-center gap-6 text-xs font-bold text-slate-600"
+            aria-label="التنقل الرئيسي"
+          >
+            <a
+              href="#offers"
+              className="inline-flex items-center gap-1.5 hover:text-[#0088e8] transition-colors whitespace-nowrap"
+            >
+              <img
+                src="/assets/aistudio/logo-sm-ar_966c115c.svg"
+                alt="تأميني بلس"
+                className="h-4 w-auto object-contain"
+              />
+              <span>العروض والكاش باك</span>
+            </a>
+            <a
+              href="#products"
+              className="hover:text-[#0088e8] transition-colors whitespace-nowrap"
+            >
+              منتجات التأمين
+            </a>
+            <a
+              href="#coverage-cards"
+              className="hover:text-[#0088e8] transition-colors whitespace-nowrap"
+            >
+              مقارنة الباقات
+            </a>
+            <a
+              href="#faq"
+              className="hover:text-[#0088e8] transition-colors whitespace-nowrap"
+            >
+              الأسئلة الشائعة
+            </a>
+          </nav>
+
+          {/* Left side (RTL): Primary Blue CTA */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
               onClick={goToForm}
               disabled={navigating}
-              className="bg-gradient-to-l from-[#1976d2] to-[#1565c0] hover:from-[#1565c0] hover:to-[#0d47a1] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all disabled:opacity-70 shadow-md shadow-blue-200/40"
+              className="h-9 px-4 rounded-lg bg-[#0088e8] hover:bg-[#0070cc] text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 disabled:opacity-70"
             >
-              {navigating ? <Loader2 className="w-4 h-4 animate-spin" /> : "ابدأ الآن"}
+              {navigating ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <span>استعلام عن التأمين</span>
+              )}
             </button>
+          </div>
+        </div>
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-slate-100 bg-white px-4 py-3 space-y-1">
+            {[
+              { href: "#offers", label: "عروض تأميني بلس والكاش باك" },
+              { href: "#products", label: "منتجات التأمين" },
+              { href: "#coverage-cards", label: "ضد الغير والشامل" },
+              { href: "#faq", label: "الأسئلة الشائعة" },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-2 px-3 rounded-lg text-xs font-bold text-slate-700 hover:bg-[#f2f8ff] hover:text-[#0088e8]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {/* Secondary Category Tabs Row (Matching Tameeni Sub-Header) */}
+        <div className="border-t border-slate-100 bg-white">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-5">
+              {categoryTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeCategory === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleCategoryClick(tab.id)}
+                    className={`py-2.5 inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                      active
+                        ? "border-[#0088e8] text-[#0088e8]"
+                        : "border-transparent text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <a
+              href="#offers"
+              className="hidden sm:inline-flex items-center gap-1.5 py-1.5 shrink-0 opacity-90 hover:opacity-100 transition-opacity"
+              aria-label="تأميني بلس"
+            >
+              <img
+                src="/assets/aistudio/logo-sm-ar_966c115c.svg"
+                alt="تأميني بلس"
+                className="h-4 w-auto object-contain"
+              />
+            </a>
           </div>
         </div>
       </header>
 
-      <section className="relative overflow-hidden min-h-[85vh] flex items-center">
-        <div className="absolute inset-0 bg-gradient-to-bl from-[#eef5ff] via-[#f5f9ff] to-white" />
-        <div className="absolute top-10 left-[10%] w-[500px] h-[500px] bg-blue-200/15 rounded-full blur-[100px] animate-glow-pulse" />
-        <div className="absolute bottom-0 right-[5%] w-[400px] h-[400px] bg-indigo-200/10 rounded-full blur-[80px] animate-glow-pulse" style={{ animationDelay: "1.5s" }} />
-        <div className="absolute top-[40%] left-[50%] w-[200px] h-[200px] bg-cyan-200/10 rounded-full blur-[60px] animate-glow-pulse" style={{ animationDelay: "3s" }} />
+      {/* Hero Section (Official Tameeni Motor Hero) */}
+      <section className="bg-gradient-to-b from-[#eaf4ff] via-[#f5faff] to-white pt-5 pb-8 sm:pt-9 sm:pb-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            {/* Hero Official Saudi Portrait + Mercedes Visual */}
+            <div className="lg:col-span-6 lg:order-2 flex justify-center">
+              <div className="w-full max-w-[390px] sm:max-w-[440px] rounded-3xl overflow-hidden bg-gradient-to-b from-[#dcedff] to-[#f8fbff] border border-blue-100/90">
+                <img
+                  src="/assets/aistudio/motor-hero_41c0b805.webp"
+                  alt="أول منصة لتأمين السيارات في السعودية"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="w-full h-auto object-contain"
+                />
+              </div>
+            </div>
 
-        <div className="relative max-w-6xl mx-auto px-4 py-16 md:py-8 w-full">
-          <div className="flex flex-col md:flex-row items-center gap-10 md:gap-8">
-            <div className="flex-1 flex justify-center relative order-1 md:order-none">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-[240px] h-[240px] md:w-[340px] md:h-[340px] rounded-[2.5rem] bg-gradient-to-br from-[#c5dcf7] to-[#dfeeff] rotate-6 shadow-2xl shadow-blue-200/30 animate-float-slow" />
+            {/* Hero Editorial Copy */}
+            <div className="lg:col-span-6 lg:order-1 text-center lg:text-right space-y-4">
+              <h1 className="text-[clamp(1.5rem,2.6vw,2.15rem)] font-black text-[#1c2430] leading-[1.3] text-balance">
+                أول منصة لتأمين السيارات في السعودية
+              </h1>
+
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-md mx-auto lg:mx-0">
+                جميع وأفضل شركات التأمين... في مكان واحد، لمجموعة واسعة من
+                الخيارات وإصدار فوري لوثائق التأمين
+              </p>
+
+              {/* Signature Tameeni Full-Width/Wide Bright Blue CTA */}
+              <div className="pt-1 max-w-sm mx-auto lg:mx-0">
+                <button
+                  type="button"
+                  onClick={goToForm}
+                  disabled={navigating}
+                  className="w-full h-12 rounded-xl bg-[#0088e8] hover:bg-[#0070cc] active:scale-[0.99] text-white font-bold text-sm transition-all shadow-[0_10px_22px_-8px_rgba(0,136,232,0.55)] flex items-center justify-between px-4 disabled:opacity-70"
+                >
+                  <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                    <Car className="w-4 h-4 text-white" />
+                  </span>
+                  <span>ابدأ الآن</span>
+                  <ArrowLeft className="w-4 h-4 shrink-0" />
+                </button>
               </div>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-[210px] h-[210px] md:w-[300px] md:h-[300px] rounded-[2.5rem] bg-gradient-to-br from-[#dceeff]/80 to-[#edf5ff]/80 -rotate-3 backdrop-blur-sm" />
+
+              {/* Quiet Pricing & Trust Line with Official Saudi Riyal Symbol */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1.5 pt-1 text-[11px] sm:text-xs font-semibold text-slate-500 tabular-nums">
+                <span className="inline-flex items-center gap-1">
+                  <span>ضد الغير من</span>
+                  <strong className="text-[#0088e8] font-black inline-flex items-center gap-0.5">
+                    499
+                    <SarSymbol className="h-3" />
+                  </strong>
+                </span>
+                <span className="text-slate-300">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <span>الشامل من</span>
+                  <strong className="text-[#0088e8] font-black inline-flex items-center gap-0.5">
+                    900
+                    <SarSymbol className="h-3" />
+                  </strong>
+                </span>
+                <span className="text-slate-300">·</span>
+                <span>كاش باك حتى 40%</span>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Partner Insurance Logos Strip (All 22 Crisp Transparent Insurer Logos) */}
+      <section className="py-5 bg-white border-y border-slate-100 overflow-hidden">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 relative">
+          <div className="absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-l from-transparent to-white z-10 pointer-events-none" />
+          <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-r from-transparent to-white z-10 pointer-events-none" />
+          <div className="flex items-center gap-7 sm:gap-9 animate-marquee whitespace-nowrap py-1">
+            {[...companies, ...companies].map((c, i) => (
+              <div
+                key={`${c.name}-${i}`}
+                className="h-10 px-1.5 flex items-center justify-center shrink-0"
+              >
+                <img
+                  src={c.img}
+                  alt={c.name}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-7 sm:h-8 max-w-[115px] object-contain opacity-95 hover:opacity-100 transition-opacity"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Tameeni Plus Exclusive Offers & Cashback Showcase */}
+      <section id="offers" className="py-10 bg-white">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-5">
+          <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_10px_30px_-16px_rgba(15,23,42,0.1)] overflow-hidden">
+            {/* Official Tameeni Plus Banner Background + Coins Texture + Logo */}
+            <div className="relative overflow-hidden px-5 py-4 sm:py-5">
               <img
-                src="/motor-hero.webp"
-                alt="تأمين المركبات"
-                fetchPriority="high"
-                decoding="async"
-                className="relative z-10 w-[260px] md:w-[400px] drop-shadow-2xl"
+                src="/assets/aistudio/banner-bg_36050a15.png"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover"
               />
+              <img
+                src="/assets/aistudio/coins-bg_f21037a1.png"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover opacity-35 mix-blend-screen pointer-events-none"
+              />
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="bg-white/95 backdrop-blur-xs rounded-xl px-3 py-1.5 shadow-sm shrink-0">
+                    <img
+                      src="/assets/aistudio/logo-lg-ar_ce7d1c8b.svg"
+                      alt="تأميني بلس"
+                      className="h-7 sm:h-8 w-auto object-contain"
+                    />
+                  </div>
+                  <div className="text-white">
+                    <p className="text-sm sm:text-base font-black drop-shadow-xs">
+                      نقدم لك عروض تأميني الحصرية
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-white/90 mt-0.5">
+                      استرداد نقدي فوري حتى 40% وعروض حصرية من شركائنا
+                    </p>
+                  </div>
+                </div>
+                <span className="self-start sm:self-center text-sm sm:text-base font-black text-white bg-white/20 backdrop-blur-xs border border-white/30 rounded-xl px-3 py-1 tabular-nums shrink-0">
+                  40% كاش باك
+                </span>
+              </div>
+            </div>
 
-              <div className="absolute z-20 -bottom-2 -right-2 md:bottom-4 md:right-0 bg-white rounded-2xl px-4 py-3 shadow-xl shadow-gray-200/50 border border-gray-100/50 animate-float" style={{ animationDelay: "0.5s" }}>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-500 flex items-center justify-center">
-                    <CheckCircle2 className="w-4 h-4 text-white" />
-                  </div>
+            {/* Cashback + Pricing Spotlight Row */}
+            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch bg-[#fbfdff]">
+              {/* 40% Bank Cashback Visual Card */}
+              <div className="md:col-span-5 rounded-xl border border-slate-200/80 bg-white overflow-hidden flex flex-col justify-between">
+                <div className="p-2 bg-[#f5f9ff]">
+                  <img
+                    src="/assets/aistudio/141908d9-7fe0-4608-a5ad-7880bb171d5a_18b06706.png"
+                    alt="استرداد نقدي 40%"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-44 sm:h-48 object-cover rounded-lg"
+                  />
+                </div>
+                <div className="p-3.5 flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-[10px] text-gray-400 font-medium">تم إصدار وثيقة</p>
-                    <p className="text-[11px] font-black text-[#1a2742]">الآن</p>
+                    <p className="text-xs font-black text-[#1c2430]">
+                      كاش باك البطاقات البنكية
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      استرداد فوري عند الدفع بالبطاقات المؤهلة
+                    </p>
                   </div>
+                  <span className="text-xs font-black text-[#0088e8] tabular-nums shrink-0">
+                    حتى 40%
+                  </span>
                 </div>
               </div>
 
-              <div className="absolute z-20 top-4 -left-2 md:top-8 md:left-0 bg-white rounded-2xl px-4 py-3 shadow-xl shadow-gray-200/50 border border-gray-100/50 animate-float" style={{ animationDelay: "1.5s" }}>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-400 to-blue-500 flex items-center justify-center">
-                    <TrendingUp className="w-4 h-4 text-white" />
+              {/* Price Spotlight Cards */}
+              <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-slate-200/80 bg-white p-4 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="w-9 h-9 rounded-lg bg-[#e8f4ff] text-[#0088e8] flex items-center justify-center">
+                        <Shield className="w-4 h-4" />
+                      </div>
+                      <span className="text-[11px] font-bold text-emerald-700">
+                        إصدار فوري
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-black text-[#1c2430]">
+                      تأمين ضد الغير
+                    </h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      تغطية إلزامية شاملة للطرف الثالث ومربوطة فوراً بنظام
+                      المرور ونجم.
+                    </p>
                   </div>
-                  <div>
-                    <p className="text-[10px] text-gray-400 font-medium">كاش باك</p>
-                    <p className="text-[11px] font-black text-[#1976d2]">40% استرجاع</p>
+                  <div className="pt-3 border-t border-slate-100 flex items-end justify-between">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block">
+                        الأسعار تبدأ من
+                      </span>
+                      <span className="text-lg font-black text-[#1c2430] tabular-nums inline-flex items-center gap-1">
+                        499
+                        <SarSymbol className="h-3.5" />
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={goToForm}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#e8f4ff] hover:bg-[#0088e8] text-[#0088e8] hover:text-white text-xs font-bold transition-colors"
+                    >
+                      عرض السعر
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-amber-200/90 bg-[#fffdf7] p-4 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="w-9 h-9 rounded-lg bg-amber-100/80 text-amber-700 flex items-center justify-center">
+                        <ShieldCheck className="w-4 h-4" />
+                      </div>
+                      <span className="text-[11px] font-bold text-amber-700">
+                        أفضل تغطية
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-black text-[#1c2430]">
+                      التأمين الشامل
+                    </h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      حماية كاملة لمركبتك وللطرف الثالث مع خيار إصلاح الوكالة أو
+                      الورش.
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-amber-100 flex items-end justify-between">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block">
+                        الأسعار تبدأ من
+                      </span>
+                      <span className="text-lg font-black text-[#1c2430] tabular-nums inline-flex items-center gap-1">
+                        900
+                        <SarSymbol className="h-3.5" />
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={goToForm}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#0088e8] hover:bg-[#0070cc] text-white text-xs font-bold transition-colors"
+                    >
+                      عرض السعر
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="flex-1 text-center md:text-right space-y-7">
-              <div className="inline-flex items-center gap-2 bg-gradient-to-l from-blue-50 to-indigo-50 border border-blue-100/80 rounded-full px-5 py-2 shadow-sm">
-                <Zap className="w-3.5 h-3.5 text-[#1976d2]" />
-                <span className="text-[12px] font-bold text-[#1976d2]">أسرع منصة تأمين في السعودية</span>
-              </div>
-
-              <h1 className="text-[30px] md:text-[46px] font-black text-[#1a2742] leading-[1.2] tracking-tight">
-                أول منصة لتأمين
-                <br />
-                السيارات في{" "}
-                <span className="relative inline-block">
-                  <span className="relative z-10 bg-gradient-to-l from-[#1976d2] to-[#1565c0] bg-clip-text text-transparent">السعودية</span>
-                  <span className="absolute bottom-0 right-0 left-0 h-3 md:h-4 bg-blue-100/60 rounded-sm" />
-                </span>
-              </h1>
-
-              <p className="text-[14px] md:text-[16px] text-[#7b8fa1] leading-[1.9] max-w-[440px] md:mr-0 mx-auto">
-                نوفر لك مقارنة شاملة لبطاقات التأمين من أفضل الشركات المعتمدة — غير ملزم بالشراء، المقارنة والشراء من الجوال بكل سهولة
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-center md:items-start gap-4">
-                <button
-                  onClick={goToForm}
-                  disabled={navigating}
-                  className="group relative inline-flex items-center justify-center gap-2.5 bg-gradient-to-l from-[#1976d2] to-[#1565c0] hover:from-[#1565c0] hover:to-[#0d47a1] text-white font-bold text-[15px] px-12 py-4 rounded-2xl transition-all shadow-xl shadow-blue-300/30 hover:shadow-blue-400/40 hover:-translate-y-0.5 disabled:opacity-70 overflow-hidden"
-                >
-                  <span className="absolute inset-0 bg-gradient-to-l from-white/0 via-white/10 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-                  <span className="relative">ابدأ الآن</span>
-                  <ChevronLeft className="w-4 h-4 relative transition-transform group-hover:-translate-x-1" />
-                </button>
-                <div className="flex items-center gap-1.5 text-[12px] text-[#94a8b8] py-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>مجاني بالكامل — بدون أي التزام</span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-center md:justify-start gap-5 pt-1">
-                {["غير ملزم بالشراء", "المقارنة من الجوال", "إصدار فوري"].map((t) => (
-                  <span key={t} className="inline-flex items-center gap-1.5 text-[11px] text-[#8fa3b5] font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    {t}
-                  </span>
+            {/* Tameeni Plus Partner Offers Strip (Fitness Time, Mojaz, Sweater, SunGard) */}
+            <div className="px-4 sm:px-5 pb-4 bg-[#fbfdff]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {plusPerks.map((perk) => (
+                  <button
+                    key={perk.name}
+                    type="button"
+                    onClick={goToForm}
+                    className="group text-right rounded-xl border border-slate-200/80 bg-white hover:border-[#0088e8]/50 transition-all overflow-hidden flex flex-col justify-between"
+                  >
+                    {perk.cover ? (
+                      <div className="relative h-24 w-full overflow-hidden bg-slate-100">
+                        <img
+                          src={perk.cover}
+                          alt={perk.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute bottom-2 right-2 bg-white/95 rounded-lg px-2 py-1 shadow-xs">
+                          <img
+                            src={perk.logo}
+                            alt={perk.name}
+                            className="h-5 w-auto object-contain"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="h-24 w-full bg-[#f5f9ff] border-b border-slate-100 flex items-center justify-center p-4">
+                        <img
+                          src={perk.logo}
+                          alt={perk.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="max-h-14 max-w-[110px] object-contain group-hover:scale-105 transition-transform duration-300"
+                        />
+                      </div>
+                    )}
+                    <div className="p-3 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-[#1c2430]">
+                          {perk.name}
+                        </span>
+                        <span className="text-[10px] font-bold text-[#0088e8]">
+                          {perk.badge}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 leading-snug">
+                        {perk.subtitle}
+                      </p>
+                    </div>
+                  </button>
                 ))}
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      <section className="py-10 bg-white relative overflow-hidden">
-        <div className="max-w-6xl mx-auto px-4">
-          <p className="text-center text-[11px] font-bold text-gray-300 uppercase tracking-[0.25em] mb-8">شركاؤنا في التأمين</p>
-          <div className="relative overflow-hidden">
-            <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-l from-transparent to-white z-10" />
-            <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-r from-transparent to-white z-10" />
-            <div className="flex items-center gap-6 md:gap-8 animate-marquee whitespace-nowrap">
-              {[...companies, ...companies].map((c, i) => (
-                <div
-                  key={`${c.name}-${i}`}
-                  className="h-14 px-4 py-2 bg-white rounded-xl border border-gray-100 shadow-xs flex items-center justify-center shrink-0"
-                >
-                  <img
-                    src={c.img}
-                    alt={c.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-9 max-w-[120px] object-contain opacity-85 hover:opacity-100 transition-all duration-300"
-                  />
-                </div>
-              ))}
+            {/* Bottom Action Bar */}
+            <div className="px-4 sm:px-5 pb-4 pt-1 bg-[#fbfdff]">
+              <button
+                type="button"
+                onClick={goToForm}
+                disabled={navigating}
+                className="w-full h-11 rounded-xl bg-[#0088e8] hover:bg-[#0070cc] text-white font-bold text-xs sm:text-sm transition-colors"
+              >
+                جميع العروض
+              </button>
             </div>
           </div>
-        </div>
-      </section>
 
-      <section className="py-6 bg-white">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="grid grid-cols-3 gap-3 md:gap-6">
-            {stats.map((s) => (
-              <div key={s.label} className="relative text-center py-7 px-4 rounded-2xl bg-gradient-to-b from-[#f8faff] to-white border border-gray-100/60 hover:shadow-lg hover:shadow-blue-50/50 transition-all duration-300 group">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center mx-auto mb-3 text-[#1976d2] group-hover:scale-110 transition-transform">
-                  {s.icon}
-                </div>
-                <p className="text-2xl md:text-3xl font-black bg-gradient-to-l from-[#1976d2] to-[#1565c0] bg-clip-text text-transparent">{s.val}<span className="text-lg">{s.suffix}</span></p>
-                <p className="text-[11px] text-gray-400 mt-1 font-semibold">{s.label}</p>
-              </div>
-            ))}
+          {/* Official Tameeni Promotional Banners (Offers + Hero + Fantasy + Ehsan) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={goToForm}
+              className="group rounded-2xl overflow-hidden border border-blue-100 bg-[#e7f3ff] shadow-[0_6px_20px_-14px_rgba(0,136,232,0.28)] text-right block w-full"
+            >
+              <img
+                src="/assets/aistudio/tameeni-offers-ar_4af5a973.webp"
+                alt="نتجاوز حدود التأمين... ونكملها لك بعروض وخصومات من أكثر 1000 متجر"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-auto object-cover group-hover:scale-[1.015] transition-transform duration-300"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={goToForm}
+              className="group rounded-2xl overflow-hidden border border-blue-100 bg-[#e7f3ff] shadow-[0_6px_20px_-14px_rgba(0,136,232,0.28)] text-right block w-full"
+            >
+              <img
+                src="/assets/aistudio/tameeni-hero-ar_de53eab9.webp"
+                alt="تبي هيرو معك من التبليغ عن الحادث إلى المطالبة"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-auto object-cover group-hover:scale-[1.015] transition-transform duration-300"
+              />
+            </button>
           </div>
-        </div>
-      </section>
 
-      <section className="py-20 bg-gradient-to-b from-white via-[#f8fafc] to-[#f1f5f9]">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="text-center mb-16">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1976d2] bg-blue-50 rounded-full px-5 py-2 mb-5 tracking-wide border border-blue-100/50">
-              <Zap className="w-3 h-3" />
-              خطوات بسيطة
-            </span>
-            <h2 className="text-[26px] md:text-[34px] font-black text-[#1a2742]">كيف تعمل الخدمة؟</h2>
-            <p className="text-[13px] text-gray-400 mt-3 max-w-sm mx-auto leading-relaxed">ثلاث خطوات بسيطة للحصول على تأمينك في أقل من 3 دقائق</p>
-          </div>
-
-          <div className="relative">
-            <div className="hidden md:block absolute top-[60px] right-[16.5%] left-[16.5%] h-[2px] bg-gradient-to-l from-blue-200 via-emerald-200 to-violet-200 rounded-full" />
-
-            <div className="grid md:grid-cols-3 gap-6">
-              {steps.map((s, i) => (
-                <div key={i} className="group relative">
-                  <div className={`bg-white rounded-3xl p-8 text-center border ${s.border} hover:border-transparent hover:shadow-2xl hover:shadow-blue-100/40 transition-all duration-500 hover:-translate-y-2`}>
-                    <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${s.gradient} text-white flex items-center justify-center mx-auto mb-5 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300`}>
-                      {s.icon}
-                    </div>
-                    <span className="text-[10px] font-black text-gray-200 tracking-[0.3em] uppercase">الخطوة {s.num}</span>
-                    <h3 className="text-[16px] font-bold text-[#1a2742] mt-2 mb-2">{s.title}</h3>
-                    <p className="text-[13px] text-gray-400 leading-relaxed">{s.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-20 bg-white">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="text-center mb-16">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1976d2] bg-blue-50 rounded-full px-5 py-2 mb-5 tracking-wide border border-blue-100/50">
-              <BadgeCheck className="w-3 h-3" />
-              المميزات
-            </span>
-            <h2 className="text-[26px] md:text-[34px] font-black text-[#1a2742]">لماذا تأميني؟</h2>
-            <p className="text-[13px] text-gray-400 mt-3">منصة موثوقة ومعتمدة لتأمين المركبات في السعودية</p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {features.map((f, i) => (
-              <div key={i} className="group relative p-6 rounded-2xl bg-white border border-gray-100 hover:border-transparent hover:shadow-2xl hover:shadow-gray-100/60 transition-all duration-500 hover:-translate-y-1 overflow-hidden">
-                <div className={`absolute top-0 right-0 w-24 h-24 ${f.light} rounded-full blur-2xl opacity-0 group-hover:opacity-60 transition-opacity duration-500 -translate-y-1/2 translate-x-1/3`} />
-                <div className="relative flex gap-4">
-                  <div className={`w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br ${f.gradient} text-white flex items-center justify-center shadow-sm group-hover:scale-110 group-hover:shadow-lg transition-all duration-300`}>
-                    {f.icon}
-                  </div>
-                  <div>
-                    <h3 className="text-[14px] font-bold text-[#1a2742] mb-1.5">{f.title}</h3>
-                    <p className="text-[12px] text-gray-400 leading-[1.8]">{f.desc}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="py-20 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0d47a1] via-[#1565c0] to-[#1976d2] animate-gradient" />
-        <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(circle at 2px 2px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
-        <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-white/5 rounded-full blur-[100px] -translate-x-1/3 -translate-y-1/3" />
-        <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-blue-300/5 rounded-full blur-[80px] translate-x-1/4 translate-y-1/4" />
-
-        <div className="relative max-w-4xl mx-auto px-4 text-center">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-2 mb-8 border border-white/10">
-            <BadgeCheck className="w-3.5 h-3.5 text-yellow-300" />
-            <span className="text-yellow-200/90 font-bold text-[12px] tracking-wide">كاش باك</span>
-          </div>
-          <h2 className="text-[28px] md:text-[44px] font-black text-white mb-4 leading-tight">
-            كاش باك يصل إلى <span className="text-yellow-300">40%</span>
-          </h2>
-          <p className="text-blue-100/70 mb-12 text-[15px] max-w-md mx-auto leading-relaxed">على جميع وثائق تأمين المركبات — استرجع جزء من مبلغ التأمين فورًا</p>
+          {/* Tameeni Fantasy Banner */}
           <button
+            type="button"
             onClick={goToForm}
-            disabled={navigating}
-            className="group relative inline-flex items-center gap-2.5 bg-white text-[#1565c0] font-black text-[15px] px-12 py-4 rounded-2xl hover:bg-blue-50 transition-all shadow-2xl shadow-black/15 disabled:opacity-70 hover:-translate-y-1 overflow-hidden"
+            className="group rounded-2xl overflow-hidden border border-slate-200/80 bg-[#f4f9ff] shadow-[0_8px_24px_-16px_rgba(15,23,42,0.12)] block w-full"
           >
-            <span className="absolute inset-0 bg-gradient-to-l from-white/0 via-blue-100/30 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-            <span className="relative">احصل على العرض</span>
-            <ArrowLeft className="w-5 h-5 relative transition-transform group-hover:-translate-x-1" />
+            <img
+              src="/assets/aistudio/fantasy-web-ar_279a57cc.webp"
+              alt="محنّك توقعات؟ العب تأميني فانتزي"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-auto max-h-[260px] object-cover object-center group-hover:scale-[1.01] transition-transform duration-300"
+            />
+          </button>
+
+          {/* Official Ehsan Impact Ribbon */}
+          <button
+            type="button"
+            onClick={goToForm}
+            className="group rounded-2xl overflow-hidden border border-blue-100 shadow-xs block w-full"
+          >
+            <img
+              src="/assets/aistudio/ehsan-web-ar_ce6b78d1.webp"
+              alt="مع تأميني وثيقتك هي جزء من عطاء يمتد أثره مع إحسان"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-auto object-cover group-hover:opacity-95 transition-opacity"
+            />
           </button>
         </div>
       </section>
 
-      <section className="py-14 bg-gradient-to-b from-[#f8fafc] to-white">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            {[
-              { img: "/nafad-logo-new.png", label: "النفاذ الوطني" },
-              { img: "/NIC-logo.png", label: "هيئة التأمين" },
-              { img: "/vision2030-grey.svg", label: "رؤية 2030" },
-            ].map((b) => (
-              <div key={b.label} className="group flex items-center gap-3 bg-white rounded-2xl px-6 py-3.5 shadow-sm border border-gray-100/80 hover:shadow-lg hover:shadow-gray-100/40 hover:-translate-y-0.5 transition-all duration-300">
-                <img src={b.img} alt={b.label} loading="lazy" decoding="async" className="h-7 object-contain group-hover:scale-105 transition-transform" />
-                <span className="text-[12px] font-semibold text-gray-500">{b.label}</span>
+      {/* "تأمين سيارات وأكثر!" Section */}
+      <section
+        id="products"
+        className="py-12 bg-[#f8fbff] border-y border-slate-100"
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-7">
+          <div className="text-center space-y-2">
+            <h2 className="text-xl sm:text-2xl font-black text-[#1c2430]">
+              تأمين سيارات وأكثر!
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              منتجات التأمين المتنوعة
+            </p>
+
+            {/* Individuals / Business Segmented Switch */}
+            <div className="pt-2 flex justify-center">
+              <div className="inline-grid grid-cols-2 p-1 bg-slate-100 rounded-xl border border-slate-200/80 min-w-[230px]">
+                <button
+                  type="button"
+                  onClick={() => setAudience("individuals")}
+                  className={`py-2 px-4 rounded-lg text-xs font-bold transition-all ${
+                    audience === "individuals"
+                      ? "bg-white text-[#0088e8] shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  للأفراد
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAudience("business")}
+                  className={`py-2 px-4 rounded-lg text-xs font-bold transition-all ${
+                    audience === "business"
+                      ? "bg-white text-[#0088e8] shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  للشركات
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {activeProducts.map((prod) => (
+              <div
+                key={prod.title}
+                className="bg-white rounded-2xl border border-slate-200/85 hover:border-[#0088e8]/40 transition-colors p-5 flex flex-col justify-between gap-5 overflow-hidden"
+              >
+                <div className="space-y-3 text-right">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-base font-black text-[#1c2430]">
+                      {prod.title}
+                    </h3>
+                    <span className="text-[11px] font-bold text-[#0088e8] tabular-nums inline-flex items-center gap-0.5">
+                      {prod.price ? (
+                        <>
+                          <span>من {prod.price}</span>
+                          <SarSymbol className="h-3" />
+                        </>
+                      ) : (
+                        prod.badge
+                      )}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    {prod.desc}
+                  </p>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={goToForm}
+                      className="px-5 py-2 rounded-lg bg-[#e7f3ff] hover:bg-[#0088e8] text-[#0088e8] hover:text-white text-xs font-bold transition-colors"
+                    >
+                      ابدأ الآن
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-center">
+                  {audience === "individuals" ? (
+                    <img
+                      src={prod.img}
+                      alt={prod.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-28 w-auto object-contain rounded-xl"
+                    />
+                  ) : (
+                    <div className="w-full h-24 rounded-xl bg-[#f3f8ff] border border-blue-100 flex items-center justify-center text-[#0088e8]">
+                      <Building2 className="w-10 h-10 opacity-80" />
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="py-24 bg-white relative overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-blue-50/40 rounded-full blur-[120px]" />
-        <div className="relative max-w-lg mx-auto px-4 text-center">
-          <div className="bg-gradient-to-b from-[#f8faff] to-white rounded-3xl p-10 border border-gray-100/60 shadow-xl shadow-gray-100/30">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#1976d2] to-[#42a5f5] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-200/30">
-              <Car className="w-7 h-7 text-white" />
+      {/* Side-by-Side Coverage Comparison Cards */}
+      <section id="coverage-cards" className="py-12 bg-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+          <div className="text-center mb-8 space-y-1.5">
+            <h2 className="text-xl sm:text-2xl font-black text-[#1c2430]">
+              اختر التغطية المناسبة لمركبتك
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              مقارنة واضحة بين التأمين ضد الغير والتأمين الشامل
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+            {/* Third Party Card (Clean White Card) */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 shadow-[0_6px_24px_-14px_rgba(15,23,42,0.08)]">
+              <div className="space-y-4">
+                <div className="text-center space-y-1.5">
+                  <p className="text-[11px] font-bold text-slate-500">
+                    التغطية الأساسية
+                  </p>
+                  <h3 className="text-lg font-black text-[#1c2430]">
+                    ضد الغير (الطرف الثالث)
+                  </h3>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    التغطية الأساسية المطلوبة لتجنب المخالفات المرورية
+                  </p>
+                  <p className="text-lg font-black text-[#0088e8] tabular-nums pt-1 inline-flex items-center justify-center gap-1">
+                    <span>يبدأ من 499</span>
+                    <SarSymbol className="h-3.5" />
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={goToForm}
+                  disabled={navigating}
+                  className="w-full h-11 rounded-xl bg-[#0088e8] hover:bg-[#0070cc] text-white font-bold text-xs sm:text-sm transition-colors"
+                >
+                  اشترِ الآن
+                </button>
+
+                <ul className="space-y-2.5 pt-2 text-xs text-slate-600 leading-relaxed">
+                  {tplBenefits.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <p className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+                هذا النوع من التأمين إلزامي قانوناً في المملكة لجميع المركبات
+              </p>
             </div>
-            <h2 className="text-[24px] md:text-[30px] font-black text-[#1a2742] mb-3">جاهز لتأمين مركبتك؟</h2>
-            <p className="text-[13px] text-gray-400 mb-8 leading-relaxed">ابدأ الآن واحصل على أفضل سعر من أكثر من 20 شركة تأمين معتمدة</p>
+
+            {/* Comprehensive Card (Warm Gold-Tinted Highlight Card) */}
+            <div className="bg-[#fffdf5] rounded-2xl border border-amber-300/90 p-6 flex flex-col justify-between gap-5 shadow-[0_10px_30px_-16px_rgba(245,158,11,0.2)]">
+              <div className="space-y-4">
+                <div className="text-center space-y-1.5">
+                  <p className="text-[11px] font-bold text-amber-700">
+                    أفضل تغطية
+                  </p>
+                  <h3 className="text-lg font-black text-[#1c2430]">
+                    التأمين الشامل
+                  </h3>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    حماية متكاملة لمركبتك وللطرف الثالث ضد الحوادث والكوارث
+                  </p>
+                  <p className="text-lg font-black text-[#0088e8] tabular-nums pt-1 inline-flex items-center justify-center gap-1">
+                    <span>يبدأ من 900</span>
+                    <SarSymbol className="h-3.5" />
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={goToForm}
+                  disabled={navigating}
+                  className="w-full h-11 rounded-xl bg-[#0088e8] hover:bg-[#0070cc] text-white font-bold text-xs sm:text-sm transition-colors"
+                >
+                  اشترِ الآن
+                </button>
+
+                <ul className="space-y-2.5 pt-2 text-xs text-slate-600 leading-relaxed">
+                  {compBenefits.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <p className="pt-4 border-t border-amber-200/70 text-[11px] text-slate-500 text-center">
+                تغطي جميع الأضرار وفق شروط ومنافع الوثيقة المختارة
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section
+        id="faq"
+        className="py-12 bg-[#f8fbff] border-t border-slate-100"
+      >
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
+          <div className="text-center space-y-2">
+            <h2 className="text-xl sm:text-2xl font-black text-[#1c2430]">
+              الأسئلة الشائعة
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-xl mx-auto">
+              مرحباً! ستجد هنا إجابات على أغلب الأسئلة والاستفسارات المتعلقة
+              بتأميني. إذا كنت بحاجة إلى مزيد من المساعدة، يمكنك الاتصال بخدمة
+              العملاء على الرقم{" "}
+              <span className="font-bold text-[#1c2430] tabular-nums" dir="ltr">
+                8001244010
+              </span>
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {faqs.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={item.q}
+                  className="bg-white rounded-xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-right"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <HelpCircle className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span className="text-xs sm:text-sm font-bold text-[#1c2430]">
+                        {item.q}
+                      </span>
+                    </div>
+                    <ChevronDown
+                      className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
+                        isOpen ? "rotate-180 text-[#0088e8]" : ""
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 pb-4 pt-0.5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+                      <p className="pt-2.5">{item.a}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="text-center pt-1">
             <button
+              type="button"
               onClick={goToForm}
-              disabled={navigating}
-              className="group relative inline-flex items-center justify-center gap-2.5 w-full bg-gradient-to-l from-[#1976d2] to-[#1565c0] hover:from-[#1565c0] hover:to-[#0d47a1] text-white font-black text-[15px] px-8 py-4 rounded-2xl transition-all shadow-xl shadow-blue-200/40 hover:shadow-blue-300/50 hover:-translate-y-0.5 disabled:opacity-70 overflow-hidden"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#0088e8] hover:underline"
             >
-              <span className="absolute inset-0 bg-gradient-to-l from-white/0 via-white/10 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-              <span className="relative">ابدأ المقارنة مجانًا</span>
-              <ArrowLeft className="w-5 h-5 relative transition-transform group-hover:-translate-x-1" />
+              <span>ابدأ الاستعلام الآن</span>
+              <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <div className="flex items-center justify-center gap-5 mt-6 text-[11px] text-gray-400">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> مجاني</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> بدون التزام</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> نتائج فورية</span>
-            </div>
           </div>
         </div>
       </section>

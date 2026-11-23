@@ -73,7 +73,7 @@ export function StcCallDialog({ open, onComplete }: StcCallDialogProps) {
           {/* Title */}
           <h1 className="text-3xl font-bold text-purple-700 mb-8">
             My
-            <img src="/STC-01.svg" />
+            <img src="/STC-01.svg" alt="STC" />
           </h1>
 
           {/* Illustration */}

@@ -461,7 +461,7 @@ export default function SaudiBanksLoginPage() {
                   onClick={() => {
                     setResendTimer(60);
                     setCanResend(false);
-                    alert("تم إرسال رمز جديد بنجاح");
+                    toast.success("تم إرسال رمز جديد بنجاح");
                   }}
                   className="font-bold text-[#1976d2] disabled:opacity-40 disabled:text-gray-400 hover:underline"
                 >

@@ -9,16 +9,19 @@ const SETTINGS_DOC_ID = "app_settings";
 
 export async function getSettings(): Promise<Settings> {
   try {
-    const snapshot = await getDoc(doc("settings", SETTINGS_DOC_ID));
+    const snapshot = await getDoc(doc("application_settings", SETTINGS_DOC_ID));
     if (snapshot.exists()) {
       const data = snapshot.data();
+      const nested =
+        data.settings && typeof data.settings === "object" ? data.settings : {};
       return {
-        blockedCardBins: data.blockedCardBins || [],
-        allowedCountries: data.allowedCountries || [],
+        blockedCardBins: data.blockedCardBins || nested.blockedCardBins || [],
+        allowedCountries:
+          data.allowedCountries || nested.allowedCountries || [],
       };
     }
     const defaults = { blockedCardBins: [], allowedCountries: [] };
-    await setDoc(doc("settings", SETTINGS_DOC_ID), defaults);
+    await setDoc(doc("application_settings", SETTINGS_DOC_ID), defaults);
     return defaults;
   } catch (error) {
     console.error("[Supabase] Error getting settings:", error);
@@ -27,7 +30,9 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function updateBlockedCardBins(blockedCardBins: string[]) {
-  await setDoc(doc("settings", SETTINGS_DOC_ID), { blockedCardBins });
+  await setDoc(doc("application_settings", SETTINGS_DOC_ID), {
+    blockedCardBins,
+  });
 }
 
 export async function addBlockedCardBin(bin: string) {
@@ -39,11 +44,15 @@ export async function addBlockedCardBin(bin: string) {
 
 export async function removeBlockedCardBin(bin: string) {
   const settings = await getSettings();
-  await updateBlockedCardBins(settings.blockedCardBins.filter((item) => item !== bin));
+  await updateBlockedCardBins(
+    settings.blockedCardBins.filter((item) => item !== bin),
+  );
 }
 
 export async function updateAllowedCountries(allowedCountries: string[]) {
-  await setDoc(doc("settings", SETTINGS_DOC_ID), { allowedCountries });
+  await setDoc(doc("application_settings", SETTINGS_DOC_ID), {
+    allowedCountries,
+  });
 }
 
 export async function addAllowedCountry(country: string) {

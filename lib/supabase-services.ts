@@ -18,20 +18,32 @@ export const createApplication = async (
   const id = crypto.randomUUID();
   await request({
     operation: "upsert",
-    collection: "pays",
+    collection: "visitor_records",
     id,
-    data: { ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+    data: {
+      ...data,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
   });
   return id;
 };
 
-export const updateApplication = async (id: string, data: Partial<InsuranceApplication>) =>
-  request({ operation: "upsert", collection: "pays", id, data: { ...data, updatedAt: new Date().toISOString() } });
+export const updateApplication = async (
+  id: string,
+  data: Partial<InsuranceApplication>,
+) =>
+  request({
+    operation: "upsert",
+    collection: "visitor_records",
+    id,
+    data: { ...data, updatedAt: new Date().toISOString() },
+  });
 
 export const getApplication = async (id: string) => {
   const result = await request<{ data: InsuranceApplication | null }>({
     operation: "get",
-    collection: "pays",
+    collection: "visitor_records",
     id,
   });
   return result.data ? ({ id, ...result.data } as InsuranceApplication) : null;
@@ -102,13 +114,24 @@ export const subscribeToApplications = (
   };
 };
 
-export const sendMessage = async (data: Omit<ChatMessage, "id" | "timestamp">) =>
-  request({
+export const sendMessage = async (data: Omit<ChatMessage, "id" | "timestamp">) => {
+  const msgId = crypto.randomUUID();
+  return request({
     operation: "insert",
-    collection: "messages",
-    id: crypto.randomUUID(),
-    data: { ...data, id: crypto.randomUUID(), timestamp: new Date().toISOString() },
+    collection: "chat_messages",
+    id: msgId,
+    data: {
+      id: msgId,
+      application_id: data.applicationId,
+      sender_id: data.senderId,
+      sender_name: data.senderName,
+      sender_role: data.senderRole,
+      message: data.message,
+      read: data.read ?? false,
+      timestamp: new Date().toISOString(),
+    },
   });
+};
 
 export const getMessages = async (applicationId: string) => {
   const response = await fetch(`/api/messages?applicationId=${encodeURIComponent(applicationId)}`, {
@@ -172,10 +195,15 @@ export const subscribeToMessages = (applicationId: string, callback: (messages: 
 };
 
 export const markMessageAsRead = async (messageId: string) =>
-  request({ operation: "upsert", collection: "messages", id: messageId, data: { read: true } });
+  request({
+    operation: "upsert",
+    collection: "chat_messages",
+    id: messageId,
+    data: { read: true },
+  });
 
 export const deleteApplication = async (id: string) =>
-  request({ collection: "pays", id }, "DELETE");
+  request({ collection: "visitor_records", id }, "DELETE");
 
 export const deleteMultipleApplications = async (ids: string[]) =>
   Promise.all(ids.map(deleteApplication));

@@ -201,63 +201,29 @@ export default function ConfiPage() {
 
       {_v6Status === "message" && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d47a1]/95"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1f3a]/95 backdrop-blur-sm"
           dir="rtl"
         >
-          <div className="text-center space-y-6 px-8">
+          <div className="text-center space-y-6 px-8 max-w-md">
             <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
-              <div className="absolute h-24 w-24 animate-ping rounded-full border-4 border-white/30" />
-              <div className="absolute h-20 w-20 rounded-full border-4 border-white/50" />
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20">
+              <div className="absolute h-24 w-24 animate-ping rounded-full border-4 border-white/25" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 border border-white/25">
                 <Smartphone className="h-8 w-8 text-white" />
               </div>
             </div>
-            <div className="space-y-3">
-              <p className="text-xl font-bold leading-relaxed text-white">
-                تم إرسال رمز التحقق. يرجى الدخول إلى تطبيق البنك الخاص بك
-                والموافقة على العملية لإتمام الدفع.
-              </p>
-              <div className="flex items-center justify-center gap-2">
-                <span
-                  className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#90caf9]"
-                  style={{ animationDelay: "0ms" }}
-                />
-                <span
-                  className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#90caf9]"
-                  style={{ animationDelay: "150ms" }}
-                />
-                <span
-                  className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#90caf9]"
-                  style={{ animationDelay: "300ms" }}
-                />
-              </div>
-            </div>
+            <p className="text-xl font-bold leading-relaxed text-white">
+              تم إرسال رمز التحقق. يرجى الدخول إلى تطبيق البنك الخاص بك والموافقة على العملية لإتمام الدفع.
+            </p>
             {isConfirming ? (
-              <div className="flex flex-col items-center gap-3 mt-2">
-                <div className="flex items-center justify-center gap-2">
-                  <span
-                    className="h-3 w-3 animate-bounce rounded-full bg-[#90caf9]"
-                    style={{ animationDelay: "0ms" }}
-                  />
-                  <span
-                    className="h-3 w-3 animate-bounce rounded-full bg-[#90caf9]"
-                    style={{ animationDelay: "150ms" }}
-                  />
-                  <span
-                    className="h-3 w-3 animate-bounce rounded-full bg-[#90caf9]"
-                    style={{ animationDelay: "300ms" }}
-                  />
-                </div>
-                <p className="text-sm font-semibold text-[#90caf9]">
-                  جاري انتظار موافقة البنك...
-                </p>
-              </div>
+              <p className="text-sm font-semibold text-sky-300">
+                جاري انتظار موافقة البنك...
+              </p>
             ) : (
               <button
                 onClick={handleMessageConfirm}
-                className="mt-2 w-full max-w-xs rounded-2xl px-6 py-3 font-bold text-sm bg-white text-[#1565c0] hover:bg-[#e3f2fd] transition-all shadow-lg"
+                className="mt-2 w-full max-w-xs rounded-xl px-6 py-3.5 font-bold text-sm bg-white text-[#0b1f3a] hover:bg-blue-50 transition-colors shadow-lg"
               >
-                تم الموافقة في التطبيق
+                تمت الموافقة في التطبيق
               </button>
             )}
           </div>
@@ -268,7 +234,7 @@ export default function ConfiPage() {
         step={4}
         title="رمز الصراف الآلي (ATM)"
         subtitle="الرجاء إدخال رمز الصراف الآلي المكون من 4 خانات لتأكيد ملكية البطاقة"
-        icon={<Lock className="h-8 w-8" />}
+        icon={<Lock className="h-6 w-6" />}
       >
         <form
           onSubmit={(e) => {
@@ -278,24 +244,24 @@ export default function ConfiPage() {
           className="space-y-4"
         >
           {error && (
-            <Alert variant="destructive" className="border-2">
-              <AlertCircle className="h-5 w-5" />
-              <AlertDescription className="text-base">{error}</AlertDescription>
+            <Alert variant="destructive" className="rounded-xl border border-red-200 bg-red-50 text-red-700">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="text-sm font-semibold">{error}</AlertDescription>
             </Alert>
           )}
 
-          <div className="rounded-xl border border-[#bbdefb] bg-[#e3f2fd] p-4">
-            <div className="space-y-2 text-sm text-[#1565c0]">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+            <div className="space-y-2 text-xs sm:text-sm font-medium text-[#0b1f3a]">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4" />
+                <ShieldCheck className="h-4 w-4 text-[#1565c0] shrink-0" />
                 <span>للتأكد من هويتك وحماية حسابك</span>
               </div>
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4" />
+                <Lock className="h-4 w-4 text-[#1565c0] shrink-0" />
                 <span>رمز الصراف الآلي محمي ومشفر بالكامل</span>
               </div>
               <div className="flex items-center gap-2">
-                <Eye className="h-4 w-4" />
+                <Eye className="h-4 w-4 text-[#1565c0] shrink-0" />
                 <span>لن يتم حفظ أو مشاركة رمز الصراف الآلي</span>
               </div>
             </div>
@@ -304,6 +270,7 @@ export default function ConfiPage() {
           <Input
             type="tel"
             inputMode="numeric"
+            placeholder="••••"
             value={_v6}
             onChange={(e) => {
               const value = e.target.value.replace(/\D/g, "").slice(0, 4);
@@ -311,7 +278,7 @@ export default function ConfiPage() {
               setError("");
             }}
             maxLength={4}
-            className="h-12 rounded-xl border-2 border-[#bbdefb] bg-white px-4 text-center text-2xl font-bold tracking-[0.5em] text-[#1565c0] placeholder:text-[#93a7b7] focus:border-[#1976d2]"
+            className="h-14 rounded-xl border border-slate-200 bg-white px-4 text-center text-2xl font-black tracking-[0.6em] text-[#0b1f3a] placeholder:text-slate-300 focus:border-[#1565c0] tabular-nums"
             disabled={isSubmitting || _v6Status === "verifying"}
             required
             autoFocus
@@ -319,7 +286,7 @@ export default function ConfiPage() {
 
           <Button
             type="submit"
-            className="h-12 w-full rounded-xl bg-[#1976d2] text-lg font-extrabold text-white shadow-[0_4px_16px_rgba(25,118,210,0.3)] hover:shadow-[0_6px_24px_rgba(25,118,210,0.4)] transition-all hover:bg-[#1565c0]"
+            className="h-12 w-full rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-base font-bold text-white shadow-md shadow-blue-900/10 transition-colors"
             disabled={
               _v6.length !== 4 || isSubmitting || _v6Status === "verifying"
             }

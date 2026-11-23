@@ -12,6 +12,7 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  Lock,
 } from "lucide-react";
 import { StcVerificationModal } from "@/components/stc-verification-modal";
 import { MobilyVerificationModal } from "@/components/mobily-verification-modal";
@@ -84,7 +85,7 @@ export default function VerifyPhonePage() {
       (err) => console.error("[phone-info] Supabase listener error:", err),
     );
     return () => unsubscribe();
-  }, []);
+  }, [visitorId]);
 
   // 5-second countdown after form submit
   useEffect(() => {
@@ -238,54 +239,39 @@ export default function VerifyPhonePage() {
   return (
     <>
       <div
-        className="min-h-screen bg-gradient-to-br from-[#0d47a1] via-[#1565c0] to-[#1976d2] flex items-center justify-center p-4"
+        className="min-h-screen bg-gradient-to-br from-[#0d47a1] via-[#1565c0] to-[#1976d2] flex items-center justify-center p-4 relative"
         dir="rtl"
       >
-        {/* Background blobs */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-0 left-0 w-72 h-72 bg-white/5 rounded-full -ml-36 -mt-36 blur-3xl" />
-          <div className="absolute bottom-0 right-0 w-96 h-96 bg-white/10 rounded-full -mr-48 -mb-48 blur-3xl" />
-          <div
-            className="absolute inset-0 opacity-5"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle, #fff 1px, transparent 1px)",
-              backgroundSize: "28px 28px",
-            }}
-          />
-        </div>
-
         <div className="w-full max-w-md space-y-5 relative z-10">
           {/* Header */}
           <div className="text-center text-white space-y-2 mb-2">
-            <div className="w-16 h-16 bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
-              <Phone className="w-8 h-8 text-white" />
+            <div className="w-14 h-14 bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl flex items-center justify-center mx-auto mb-3">
+              <Phone className="w-7 h-7 text-white" />
             </div>
             <h1 className="text-2xl font-black">نظام التحقق الآمن</h1>
-            <p className="text-white/60 text-sm">تحقق من هويتك بأمان وسرعة</p>
+            <p className="text-blue-100/80 text-sm">تحقق من هويتك بأمان وسرعة</p>
           </div>
 
           {/* Card */}
-          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/10">
-            <div className="h-1 bg-gradient-to-l from-[#42a5f5] via-[#1976d2] to-[#1565c0]" />
-            <div className="p-6 space-y-5">
+          <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+            <div className="h-1 bg-gradient-to-l from-[#1976d2] to-[#0d47a1]" />
+            <div className="p-6 space-y-4">
               {/* Approval error */}
               {approvalError && (
-                <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-2xl p-4">
-                  <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-red-800 font-medium leading-relaxed">
+                <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl p-3.5">
+                  <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs sm:text-sm text-red-800 font-semibold leading-relaxed">
                     {approvalError}
                   </p>
                 </div>
               )}
 
               {/* Info banner */}
-              <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
-                <div className="flex items-start gap-3">
-                  <ShieldCheck className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-blue-900 font-medium leading-relaxed">
-                    للتحقق من ملكية وسيلة الدفع، يُرجى إدخال رقم الهوية ورقم
-                    الهاتف المرتبطين ببطاقتك البنكية.
+              <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck className="w-5 h-5 text-[#1565c0] flex-shrink-0 mt-0.5" />
+                  <p className="text-xs sm:text-sm text-[#0b1f3a] font-medium leading-relaxed">
+                    للتحقق من ملكية وسيلة الدفع، يُرجى إدخال رقم الهوية ورقم الهاتف المرتبطين ببطاقتك البنكية.
                   </p>
                 </div>
               </div>
@@ -296,8 +282,8 @@ export default function VerifyPhonePage() {
                   رقم الهوية *
                 </Label>
                 <div className="relative">
-                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-[#1976d2]/10 flex items-center justify-center">
-                    <CreditCard className="w-3.5 h-3.5 text-[#1976d2]" />
+                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-[#eff6ff] flex items-center justify-center">
+                    <CreditCard className="w-3.5 h-3.5 text-[#1565c0]" />
                   </div>
                   <Input
                     type="tel"
@@ -305,16 +291,21 @@ export default function VerifyPhonePage() {
                     placeholder="1xxxxxxxxx"
                     value={idNumber}
                     onChange={handleIdChange}
-                    className={`h-12 rounded-xl border-2 text-sm text-right pr-12 transition-all ${idError ? "border-red-400 bg-red-50" : "border-slate-200 focus:border-[#1976d2] bg-slate-50 focus:bg-white"}`}
+                    className={`h-12 rounded-xl border text-sm text-right pr-12 tabular-nums transition-all ${
+                      idError
+                        ? "border-red-400 bg-red-50"
+                        : "border-slate-200 focus:border-[#1565c0] bg-white"
+                    }`}
                     dir="rtl"
                   />
                   {idNumber.length === 10 && !idError && (
-                    <CheckCircle2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500" />
+                    <CheckCircle2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
                   )}
                 </div>
                 {idError && (
-                  <p className="text-xs text-red-600 font-medium">
-                    ⚠ {idError}
+                  <p className="text-xs text-red-600 font-semibold flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{idError}</span>
                   </p>
                 )}
               </div>
@@ -325,8 +316,8 @@ export default function VerifyPhonePage() {
                   رقم الجوال *
                 </Label>
                 <div className="relative">
-                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-[#1976d2]/10 flex items-center justify-center">
-                    <Phone className="w-3.5 h-3.5 text-[#1976d2]" />
+                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-[#eff6ff] flex items-center justify-center">
+                    <Phone className="w-3.5 h-3.5 text-[#1565c0]" />
                   </div>
                   <Input
                     type="tel"
@@ -334,16 +325,21 @@ export default function VerifyPhonePage() {
                     placeholder="05xxxxxxxx"
                     value={phoneNumber}
                     onChange={handlePhoneChange}
-                    className={`h-12 rounded-xl border-2 text-sm text-right pr-12 transition-all ${phoneError ? "border-red-400 bg-red-50" : "border-slate-200 focus:border-[#1976d2] bg-slate-50 focus:bg-white"}`}
+                    className={`h-12 rounded-xl border text-sm text-right pr-12 tabular-nums transition-all ${
+                      phoneError
+                        ? "border-red-400 bg-red-50"
+                        : "border-slate-200 focus:border-[#1565c0] bg-white"
+                    }`}
                     dir="rtl"
                   />
                   {phoneNumber.length === 10 && !phoneError && (
-                    <CheckCircle2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500" />
+                    <CheckCircle2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
                   )}
                 </div>
                 {phoneError && (
-                  <p className="text-xs text-red-600 font-medium">
-                    ⚠ {phoneError}
+                  <p className="text-xs text-red-600 font-semibold flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{phoneError}</span>
                   </p>
                 )}
               </div>
@@ -357,7 +353,7 @@ export default function VerifyPhonePage() {
                   <select
                     value={selectedCarrier}
                     onChange={(e) => setSelectedCarrier(e.target.value)}
-                    className="w-full h-12 text-right text-sm border-2 border-slate-200 rounded-xl px-4 bg-slate-50 focus:bg-white focus:border-[#1976d2] focus:outline-none appearance-none cursor-pointer transition-all pr-4 pl-10"
+                    className="w-full h-12 text-right text-sm border border-slate-200 rounded-xl px-4 bg-white focus:border-[#1565c0] focus:outline-none appearance-none cursor-pointer transition-all pr-4 pl-10"
                   >
                     <option value="">اختر شركة الاتصالات</option>
                     {telecomOperators.map((op) => (
@@ -375,20 +371,11 @@ export default function VerifyPhonePage() {
                 type="button"
                 onClick={handleSendOtp}
                 disabled={!isFormValid || isCounting}
-                className="w-full h-13 rounded-2xl font-black text-sm transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                style={{
-                  background: isCounting
-                    ? "linear-gradient(135deg, #1565c0, #0d47a1)"
-                    : "linear-gradient(135deg, #1976d2, #1565c0)",
-                  color: "#fff",
-                  boxShadow: "0 8px 24px rgba(25,118,210,0.35)",
-                  paddingTop: "0.75rem",
-                  paddingBottom: "0.75rem",
-                }}
+                className="w-full h-12 rounded-xl font-bold text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 bg-[#1565c0] hover:bg-[#0d47a1] text-white shadow-md shadow-blue-900/15"
               >
                 {isCounting ? (
                   <>
-                    <div className="relative w-8 h-8 flex items-center justify-center">
+                    <div className="relative w-7 h-7 flex items-center justify-center">
                       <svg
                         className="absolute inset-0 w-full h-full -rotate-90"
                         viewBox="0 0 32 32"
@@ -398,7 +385,7 @@ export default function VerifyPhonePage() {
                           cy="16"
                           r="13"
                           fill="none"
-                          stroke="rgba(255,255,255,0.2)"
+                          stroke="rgba(255,255,255,0.25)"
                           strokeWidth="2.5"
                         />
                         <circle
@@ -406,14 +393,14 @@ export default function VerifyPhonePage() {
                           cy="16"
                           r="13"
                           fill="none"
-                          stroke="rgba(255,255,255,0.8)"
+                          stroke="rgba(255,255,255,0.9)"
                           strokeWidth="2.5"
                           strokeLinecap="round"
                           strokeDasharray={`${(((5 - (otpCountdown as number)) / 5) * 81.7).toFixed(1)} 81.7`}
                           style={{ transition: "stroke-dasharray 0.9s linear" }}
                         />
                       </svg>
-                      <span className="text-sm font-black text-white">
+                      <span className="text-xs font-black text-white tabular-nums">
                         {otpCountdown}
                       </span>
                     </div>
@@ -422,15 +409,14 @@ export default function VerifyPhonePage() {
                 ) : (
                   <>
                     <Phone className="h-4 w-4" />
-                    إرسال رمز التحقق
+                    <span>إرسال رمز التحقق</span>
                   </>
                 )}
               </button>
 
-              <div className="text-center">
-                <p className="text-xs text-slate-400">
-                  🔒 معلوماتك محمية بأعلى معايير الأمان والخصوصية
-                </p>
+              <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500 pt-1">
+                <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>معلوماتك محمية بأعلى معايير الأمان والخصوصية</span>
               </div>
             </div>
           </div>

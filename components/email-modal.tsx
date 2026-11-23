@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 import { X, Mail, User, CheckCircle } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -23,7 +24,7 @@ export function EmailModal({ isOpen, onClose, onSubmit, canClose = true }: Email
     e.preventDefault()
     
     if (!acceptedTerms) {
-      alert("يرجى الموافقة على الشروط والأحكام")
+      toast.error("يرجى الموافقة على الشروط والأحكام")
       return
     }
 
@@ -40,7 +41,7 @@ export function EmailModal({ isOpen, onClose, onSubmit, canClose = true }: Email
       }, 3000)
     } catch (error) {
       console.error("Error submitting email:", error)
-      alert("حدث خطأ، يرجى المحاولة مرة أخرى")
+      toast.error("حدث خطأ، يرجى المحاولة مرة أخرى")
     } finally {
       setLoading(false)
     }
@@ -74,7 +75,7 @@ export function EmailModal({ isOpen, onClose, onSubmit, canClose = true }: Email
         ) : (
           <>
             {/* Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white relative">
+            <div className="bg-gradient-to-r from-[#0d47a1] via-[#1565c0] to-[#1976d2] p-6 text-white relative">
               {canClose && (
                 <button
                   onClick={onClose}
@@ -84,11 +85,11 @@ export function EmailModal({ isOpen, onClose, onSubmit, canClose = true }: Email
                 </button>
               )}
               <div className="text-center">
-                <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                <div className="w-16 h-16 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3">
                   <Mail className="w-8 h-8" />
                 </div>
-                <h2 className="text-2xl font-bold">إرسال العرض عبر البريد</h2>
-                <p className="text-blue-100 text-sm mt-2">
+                <h2 className="text-xl font-black">إرسال العرض عبر البريد</h2>
+                <p className="text-blue-100 text-sm mt-1.5">
                   سيتم إرسال العرض الخاص بك إلى بريدك الإلكتروني
                 </p>
               </div>
@@ -165,7 +166,7 @@ export function EmailModal({ isOpen, onClose, onSubmit, canClose = true }: Email
               <Button
                 type="submit"
                 disabled={loading || !acceptedTerms}
-                className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-lg rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-12 bg-[#1565c0] hover:bg-[#0d47a1] text-white font-bold text-base rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? "جاري الإرسال..." : "إرسال العرض"}
               </Button>

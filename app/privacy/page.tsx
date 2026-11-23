@@ -26,10 +26,10 @@ export default function PrivacyPolicyPage() {
           <div className="w-20 h-20 bg-[#1976d2]/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <Shield className="w-10 h-10 text-[#1976d2]" />
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">
             سياسة الخصوصية
           </h1>
-          <p className="text-gray-600 text-lg">
+          <p className="text-gray-600 text-sm">
             آخر تحديث: 7 ديسمبر 2025
           </p>
         </div>

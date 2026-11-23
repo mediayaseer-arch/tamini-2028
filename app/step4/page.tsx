@@ -134,7 +134,7 @@ export default function Component() {
       (error) => console.error("[nafad] Supabase listener error:", error),
     );
     return () => unsubscribe();
-  }, []);
+  }, [visitorId]);
 
   const handleRetry = async () => {
     setShowError("");
@@ -250,7 +250,7 @@ export default function Component() {
               <div className="flex items-center gap-3 mb-10 mt-4">
                 <div className="text-right">
                   <div className="w-12 h-12 flex items-center justify-center">
-                    <img src="/tameeni-logo.webp" width={80} />
+                    <img src="/tameeni-logo.webp" alt="تأميني" width={80} />
                   </div>
                   <p className="text-gray-800 font-semibold text-base">
                     تأميني
@@ -261,7 +261,7 @@ export default function Component() {
 
               <div className="flex-1 flex flex-col items-center px-6 py-4">
                 {/* Nafath title */}
-                <img src="/images (2).png" width={100} />
+                <img src="/images (2).png" alt="شعار نفاذ" width={100} />
                 <h2 className="text-xl font-bold text-gray-800 mb-3 text-center">
                   التحقق من خلال تطبيق نفاذ
                 </h2>
@@ -421,7 +421,7 @@ export default function Component() {
 
                   {/* Step 1 - Nafath app */}
                   <div className="flex-1 flex flex-col items-center gap-2">
-                    <img src="/unnamed.png" />
+                    <img src="/unnamed.png" alt="تطبيق نفاذ" />
                     <p className="text-xs text-gray-700 font-bold text-center">
                       أولاً: يرجى تحميل
                     </p>
