@@ -536,7 +536,7 @@ export default function P1({ offerTotalPrice }: _P1Props) {
               <X className="w-4 h-4 text-gray-600" />
             </button>
 
-            <div className="bg-gradient-to-br from-[#1b5e20] to-[#2e7d32] p-4 text-center">
+            <div className="bg-gradient-to-br from-[#0d47a1] to-[#1976d2] p-4 text-center">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <Gift className="w-6 h-6 text-yellow-300" />
                 <h3 className="text-lg font-black text-white">عرض حصري!</h3>
@@ -548,9 +548,10 @@ export default function P1({ offerTotalPrice }: _P1Props) {
 
             <div className="p-1">
               <img
-                src="/snb-cashback.png"
-                alt="استرداد نقدي 4470% عند استخدام البطاقات الائتمانية"
-                className="w-full rounded-lg"
+                src="/assets/aistudio/141908d9-7fe0-4608-a5ad-7880bb171d5a_18b06706.png"
+                alt="استرداد نقدي 40% عند استخدام البطاقات الائتمانية"
+                decoding="async"
+                className="w-full rounded-lg object-cover"
               />
             </div>
 
@@ -564,7 +565,7 @@ export default function P1({ offerTotalPrice }: _P1Props) {
               </div>
               <button
                 onClick={() => setShowCashbackPopup(false)}
-                className="w-full py-3 bg-gradient-to-r from-[#1b5e20] to-[#2e7d32] hover:from-[#145218] hover:to-[#256b29] text-white font-bold text-sm rounded-xl transition-all shadow-lg"
+                className="w-full py-3 bg-gradient-to-r from-[#0d47a1] to-[#1976d2] hover:from-[#0a3880] hover:to-[#1565c0] text-white font-bold text-sm rounded-xl transition-all shadow-lg"
               >
                 متابعة الدفع
               </button>
