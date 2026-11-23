@@ -1,12 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-* {
-  font-family: "Cairo", sans-serif;
-}
 
 :root {
   --foreground-rgb: 0, 0, 0;
@@ -116,6 +110,7 @@
 
 .animate-marquee {
   animation: marquee 30s linear infinite;
+  will-change: transform;
 }
 
 .animate-float-slow {

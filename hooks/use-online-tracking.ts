@@ -19,6 +19,8 @@ const pageStepMap: Record<string, number> = {
   "/finalOtp": 10,
 }
 
+const initializedInSession = new Set<string>()
+
 export function useOnlineTracking() {
   const pathname = usePathname()
 
@@ -32,12 +34,15 @@ export function useOnlineTracking() {
     if (!visitorId) return
 
     const init = async () => {
-      await initializeVisitorTracking(visitorId)
+      if (!initializedInSession.has(visitorId)) {
+        initializedInSession.add(visitorId)
+        await initializeVisitorTracking(visitorId)
+      }
       const step = pageStepMap[pathname] || 1
       const pageName = pathname.replace("/", "") || "home"
       await updateVisitorPage(visitorId, pageName, step)
     }
 
-    init()
+    void init()
   }, [pathname])
 }

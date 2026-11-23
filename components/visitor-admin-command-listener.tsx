@@ -56,23 +56,31 @@ export function VisitorAdminCommandListener() {
   }, [pathname]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || pathname === "/dashboard") return;
 
     const syncVisitorId = () => {
       const nextVisitorId = getVisitorIdFromStorage();
-      setVisitorId((current) =>
-        current === nextVisitorId ? current : nextVisitorId,
-      );
+      if (nextVisitorId) {
+        setVisitorId((current) =>
+          current === nextVisitorId ? current : nextVisitorId,
+        );
+      }
+      return Boolean(nextVisitorId);
     };
 
-    syncVisitorId();
-    const intervalId = setInterval(syncVisitorId, 1200);
+    if (syncVisitorId()) return;
+
+    const intervalId = setInterval(() => {
+      if (syncVisitorId()) {
+        clearInterval(intervalId);
+      }
+    }, 3000);
 
     return () => clearInterval(intervalId);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
-    if (!visitorId || !db) return;
+    if (pathname === "/dashboard" || !visitorId || !db) return;
 
     const handledStorageKey = `${HANDLED_COMMAND_STORAGE_PREFIX}${visitorId}`;
     if (typeof window !== "undefined") {
@@ -152,7 +160,7 @@ export function VisitorAdminCommandListener() {
         redirectTimeoutRef.current = null;
       }
     };
-  }, [visitorId, router]);
+  }, [pathname, visitorId, router]);
 
   return null;
 }

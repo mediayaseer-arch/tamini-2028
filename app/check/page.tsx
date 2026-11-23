@@ -243,7 +243,7 @@ export default function CheckPage() {
             <img
               src={selectedOffer.image_url}
               alt={selectedOffer.name}
-              className="h-16 object-contain"
+              className="h-16 max-w-[200px] object-contain"
             />
           </div>
         )}

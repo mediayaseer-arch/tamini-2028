@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { db } from "@/lib/supabase-client";
 import { doc, onSnapshot, Firestore } from "@/lib/supabase-client";
 
 import { WifiOff, RefreshCw, ShieldAlert } from "lucide-react";
-import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
+import { getCookie } from '@/lib/cookies';
 
 
 export function SiteBlockedProvider({
@@ -14,11 +15,17 @@ export function SiteBlockedProvider({
   children: React.ReactNode;
 }) {
   const [isBlocked, setIsBlocked] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
+    if (pathname === "/dashboard" || !db) {
+      setIsBlocked(false);
+      return;
+    }
+
     const visitorId =
       getCookie("visitor") || getCookie("visitor_id");
-    if (!visitorId || !db) return;
+    if (!visitorId) return;
 
     const unsubscribe = onSnapshot(
       doc(db as Firestore, "pays", visitorId),
@@ -33,7 +40,7 @@ export function SiteBlockedProvider({
     );
 
     return () => unsubscribe();
-  }, []);
+  }, [pathname]);
 
   return (
     <>

@@ -1,8 +1,15 @@
 import type React from "react"
 import type { Metadata } from "next"
+import { Cairo } from "next/font/google"
 import "./globals.css"
 import type { Viewport } from "next"
 import { Suspense } from "react"
+
+const cairo = Cairo({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  display: "swap",
+})
 import { Toaster } from "@/components/ui/toaster"
 import { OnlineTracker } from "@/components/online-tracker"
 import { CookieConsent } from "@/components/cookie-consent"
@@ -112,7 +119,7 @@ export default function RootLayout({
   }
 
   return (
-    <html lang="ar">
+    <html lang="ar" className={cairo.className}>
       <head>
         <script
           type="application/ld+json"

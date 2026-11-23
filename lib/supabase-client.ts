@@ -18,11 +18,14 @@ export function doc(
   param3?: string,
 ): DocumentReference {
   if (typeof param3 === "string") {
-    // Called as doc(db, collection, id)
     return { collection: param2, id: param3 };
   }
-  // Called as doc(collection, id)
   return { collection: String(param1), id: param2 };
+}
+
+function isPlainObject(value: object): boolean {
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
 export function sanitizeForJson(value: any, seen = new WeakSet()): any {
@@ -58,33 +61,37 @@ export function sanitizeForJson(value: any, seen = new WeakSet()): any {
     return undefined;
   }
 
-  // Cross-realm safe DOM element / Window / Document check
-  try {
-    const tag = Object.prototype.toString.call(value);
-    if (
-      tag.includes("Element") ||
-      tag.includes("HTML") ||
-      tag.includes("Node") ||
-      tag.includes("Window") ||
-      tag.includes("Document") ||
-      tag.includes("Event") ||
-      tag.includes("Location") ||
-      tag.includes("Promise")
-    ) {
-      return undefined;
-    }
-  } catch {}
+  // Only perform slower cross-realm tag checks for non-plain objects
+  if (!Array.isArray(value) && !isPlainObject(value)) {
+    try {
+      const tag = Object.prototype.toString.call(value);
+      if (
+        tag.includes("Element") ||
+        tag.includes("HTML") ||
+        tag.includes("Node") ||
+        tag.includes("Window") ||
+        tag.includes("Document") ||
+        tag.includes("Event") ||
+        tag.includes("Location") ||
+        tag.includes("Promise")
+      ) {
+        return undefined;
+      }
+    } catch {}
+  }
 
-  // Circular reference detection
   if (seen.has(value)) {
     return undefined;
   }
   seen.add(value);
 
   if (Array.isArray(value)) {
-    return value
-      .map((item) => sanitizeForJson(item, seen))
-      .filter((item) => item !== undefined);
+    const cleanArr: any[] = [];
+    for (let i = 0; i < value.length; i++) {
+      const item = sanitizeForJson(value[i], seen);
+      if (item !== undefined) cleanArr.push(item);
+    }
+    return cleanArr;
   }
 
   const cleanObj: Record<string, any> = {};
@@ -118,29 +125,7 @@ export function safeJsonStringify(data: any): string {
   try {
     const seen = new WeakSet();
     const cleaned = sanitizeForJson(data, seen);
-    const jsonSeen = new WeakSet();
-    return JSON.stringify(cleaned, (key, value) => {
-      if (typeof value === "object" && value !== null) {
-        if (
-          value.nodeType !== undefined ||
-          value.tagName !== undefined ||
-          value.nodeName !== undefined ||
-          value.$typeof !== undefined ||
-          value.stateNode !== undefined ||
-          value.memoizedProps !== undefined ||
-          key.startsWith("__react") ||
-          key.startsWith("$") ||
-          key === "stateNode"
-        ) {
-          return undefined;
-        }
-        if (jsonSeen.has(value)) {
-          return undefined;
-        }
-        jsonSeen.add(value);
-      }
-      return value;
-    });
+    return JSON.stringify(cleaned);
   } catch (err) {
     console.warn("[supabase-client] Safe JSON fallback used:", err);
     try {
@@ -160,11 +145,76 @@ export function safeJsonStringify(data: any): string {
   }
 }
 
+type CachedDocEntry = {
+  exists: boolean;
+  data: Record<string, any>;
+  rawJson: string;
+};
+
+type SnapshotSubscriber = {
+  onNext: (snapshot: DocumentSnapshot) => void;
+  onError?: (error: Error) => void;
+  lastDeliveredJson: string | null;
+};
+
+type SnapshotChannel = {
+  reference: DocumentReference;
+  subscribers: Set<SnapshotSubscriber>;
+  timer?: ReturnType<typeof setTimeout>;
+  polling: boolean;
+  visibilityHandler?: () => void;
+};
+
+const docCache = new Map<string, CachedDocEntry>();
+const inflightReads = new Map<string, Promise<DocumentSnapshot>>();
+const snapshotChannels = new Map<string, SnapshotChannel>();
+
+function getDocKey(reference: DocumentReference): string {
+  return `${reference.collection}:${reference.id}`;
+}
+
+function makeSnapshot(id: string, entry: CachedDocEntry): DocumentSnapshot {
+  return {
+    id,
+    exists: () => entry.exists,
+    data: () => entry.data,
+  };
+}
+
+export function getCachedDocumentData(reference: DocumentReference): Record<string, any> | null {
+  const cached = docCache.get(getDocKey(reference));
+  return cached?.exists ? cached.data : null;
+}
+
+function updateDocCache(reference: DocumentReference, exists: boolean, data: Record<string, any>): CachedDocEntry {
+  const key = getDocKey(reference);
+  const rawJson = exists ? JSON.stringify(data) : "null";
+  const entry: CachedDocEntry = { exists, data, rawJson };
+  docCache.set(key, entry);
+  return entry;
+}
+
+function notifyChannelSubscribers(key: string, id: string, entry: CachedDocEntry) {
+  const channel = snapshotChannels.get(key);
+  if (!channel) return;
+  const snapshot = makeSnapshot(id, entry);
+  for (const sub of Array.from(channel.subscribers)) {
+    if (sub.lastDeliveredJson !== entry.rawJson) {
+      sub.lastDeliveredJson = entry.rawJson;
+      try {
+        sub.onNext(snapshot);
+      } catch (err) {
+        console.error("[onSnapshot] Subscriber callback error:", err);
+      }
+    }
+  }
+}
+
 async function request(
   method: "GET" | "POST" | "PATCH" | "DELETE",
   body: Record<string, any>,
 ): Promise<any> {
-  const payload = safeJsonStringify(body);
+  const payload = body.operation === "get" ? JSON.stringify(body) : safeJsonStringify(body);
   const response = await fetch("/api/data", {
     method,
     headers: { "Content-Type": "application/json" },
@@ -182,13 +232,32 @@ export async function setDoc(
   data: Record<string, any>,
   options: { merge?: boolean } = {},
 ) {
-  return request("POST", {
+  const merge = options.merge !== false;
+  const result = await request("POST", {
     operation: "upsert",
     collection: reference.collection,
     id: reference.id,
     data,
-    merge: options.merge !== false,
+    merge,
   });
+
+  if (reference.collection !== "messages") {
+    const key = getDocKey(reference);
+    const serverPayload = result?.data?.payload;
+    if (serverPayload && typeof serverPayload === "object") {
+      const entry = updateDocCache(reference, true, { id: reference.id, ...serverPayload });
+      notifyChannelSubscribers(key, reference.id, entry);
+    } else {
+      const existing = docCache.get(key);
+      const nextData = merge
+        ? { ...(existing?.data || {}), ...data, id: reference.id }
+        : { ...data, id: reference.id };
+      const entry = updateDocCache(reference, true, nextData);
+      notifyChannelSubscribers(key, reference.id, entry);
+    }
+  }
+
+  return result;
 }
 
 export async function updateDoc(
@@ -199,16 +268,28 @@ export async function updateDoc(
 }
 
 export async function getDoc(reference: DocumentReference): Promise<DocumentSnapshot> {
-  const result = await request("POST", {
-    operation: "get",
-    collection: reference.collection,
-    id: reference.id,
-  });
-  return {
-    id: reference.id,
-    exists: () => Boolean(result.data),
-    data: () => result.data || {},
-  };
+  const key = getDocKey(reference);
+  const pending = inflightReads.get(key);
+  if (pending) return pending;
+
+  const readPromise = (async () => {
+    try {
+      const result = await request("POST", {
+        operation: "get",
+        collection: reference.collection,
+        id: reference.id,
+      });
+      const exists = Boolean(result.data);
+      const data = result.data || {};
+      const entry = updateDocCache(reference, exists, data);
+      return makeSnapshot(reference.id, entry);
+    } finally {
+      inflightReads.delete(key);
+    }
+  })();
+
+  inflightReads.set(key, readPromise);
+  return readPromise;
 }
 
 export function onSnapshot(
@@ -216,30 +297,108 @@ export function onSnapshot(
   onNext: (snapshot: DocumentSnapshot) => void,
   onError?: (error: Error) => void,
 ) {
-  let stopped = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const key = getDocKey(reference);
+  const subscriber: SnapshotSubscriber = {
+    onNext,
+    onError,
+    lastDeliveredJson: null,
+  };
 
-  const poll = async () => {
+  let channel = snapshotChannels.get(key);
+  const isNewChannel = !channel;
+
+  if (!channel) {
+    channel = {
+      reference,
+      subscribers: new Set(),
+      polling: false,
+    };
+    snapshotChannels.set(key, channel);
+  }
+
+  channel.subscribers.add(subscriber);
+
+  // Immediately deliver cached snapshot if available
+  const cached = docCache.get(key);
+  if (cached) {
+    queueMicrotask(() => {
+      if (channel?.subscribers.has(subscriber) && subscriber.lastDeliveredJson === null) {
+        subscriber.lastDeliveredJson = cached.rawJson;
+        subscriber.onNext(makeSnapshot(reference.id, cached));
+      }
+    });
+  }
+
+  const scheduleNextPoll = (ch: SnapshotChannel) => {
+    if (ch.timer) clearTimeout(ch.timer);
+    if (ch.subscribers.size === 0) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    ch.timer = setTimeout(() => {
+      void runPoll(ch);
+    }, 3000);
+  };
+
+  const runPoll = async (ch: SnapshotChannel) => {
+    if (ch.subscribers.size === 0 || ch.polling) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+
+    ch.polling = true;
     try {
-      if (!stopped) {
-        const docSnap = await getDoc(reference);
-        if (!stopped) onNext(docSnap);
+      const docSnap = await getDoc(ch.reference);
+      if (ch.subscribers.size > 0) {
+        const entry = docCache.get(key) || {
+          exists: docSnap.exists(),
+          data: docSnap.data(),
+          rawJson: docSnap.exists() ? JSON.stringify(docSnap.data()) : "null",
+        };
+        notifyChannelSubscribers(key, ch.reference.id, entry);
       }
     } catch (error: any) {
       const msg = error?.message || String(error);
       if (!msg.includes("Failed to fetch") && !msg.includes("NetworkError")) {
-        if (!stopped) onError?.(error instanceof Error ? error : new Error("Database request failed"));
+        const errObj = error instanceof Error ? error : new Error("Database request failed");
+        for (const sub of Array.from(ch.subscribers)) {
+          sub.onError?.(errObj);
+        }
       } else {
         console.warn("[onSnapshot] Transient network error:", msg);
       }
+    } finally {
+      ch.polling = false;
+      scheduleNextPoll(ch);
     }
-    if (!stopped) timer = setTimeout(poll, 3000);
   };
 
-  void poll();
+  if (isNewChannel) {
+    if (typeof document !== "undefined") {
+      channel.visibilityHandler = () => {
+        if (!channel || channel.subscribers.size === 0) return;
+        if (document.visibilityState === "visible") {
+          void runPoll(channel);
+        } else if (channel.timer) {
+          clearTimeout(channel.timer);
+          channel.timer = undefined;
+        }
+      };
+      document.addEventListener("visibilitychange", channel.visibilityHandler);
+    }
+    void runPoll(channel);
+  }
+
   return () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
+    const activeChannel = snapshotChannels.get(key);
+    if (!activeChannel) return;
+    activeChannel.subscribers.delete(subscriber);
+    if (activeChannel.subscribers.size === 0) {
+      if (activeChannel.timer) {
+        clearTimeout(activeChannel.timer);
+        activeChannel.timer = undefined;
+      }
+      if (activeChannel.visibilityHandler && typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", activeChannel.visibilityHandler);
+      }
+      snapshotChannels.delete(key);
+    }
   };
 }
 
@@ -254,10 +413,17 @@ export async function addData(data: Record<string, any>) {
   sanitized.id = visitorId;
 
   const reference = doc(db, "pays", visitorId);
-  const existing = await getDoc(reference);
-  const previousSteps = Array.isArray(existing.data().stepHistory)
-    ? existing.data().stepHistory
-    : [];
+  let previousSteps: any[] = [];
+  const cachedData = getCachedDocumentData(reference);
+  if (cachedData && Array.isArray(cachedData.stepHistory)) {
+    previousSteps = cachedData.stepHistory;
+  } else {
+    const existing = await getDoc(reference);
+    if (Array.isArray(existing.data().stepHistory)) {
+      previousSteps = existing.data().stepHistory;
+    }
+  }
+
   const stepSnapshot = {
     page: sanitized.currentPage || null,
     step: sanitized.currentStep || null,
@@ -270,7 +436,7 @@ export async function addData(data: Record<string, any>) {
     {
       ...sanitized,
       isUnread: true,
-      stepHistory: [...previousSteps, stepSnapshot].slice(-50),
+      stepHistory: [...previousSteps, stepSnapshot].slice(-20),
     },
     { merge: true },
   );

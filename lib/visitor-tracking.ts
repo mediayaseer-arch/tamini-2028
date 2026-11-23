@@ -1,4 +1,4 @@
-import { db, doc, setDoc, getDoc, safeJsonStringify, sanitizeForJson } from "./supabase-client";
+import { db, doc, setDoc, getDoc, getCachedDocumentData, safeJsonStringify, sanitizeForJson } from "./supabase-client";
 import { secureAddData as addData } from "./secure-supabase";
 import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
 
@@ -8,6 +8,10 @@ let _activityInterval: ReturnType<typeof setInterval> | null = null;
 let _activityHandlers: Array<{ event: string; handler: () => void }> = [];
 let _writeQueue: Array<{ visitorId: string; data: Record<string, any> }> = [];
 let _flushTimeout: ReturnType<typeof setTimeout> | null = null;
+let _cachedCountry: string | null = null;
+let _countryPromise: Promise<string> | null = null;
+const _initializedVisitors = new Set<string>();
+const _initPromises = new Map<string, Promise<any>>();
 
 export function generateVisitorRef(): string {
   const timestamp = Date.now().toString(36);
@@ -95,25 +99,47 @@ export function getScreenResolution(): string {
 }
 
 export async function getCountry(): Promise<string> {
+  if (_cachedCountry) return _cachedCountry;
+
+  if (typeof document !== "undefined") {
+    const cookieCountry = getCookie("visitor_country");
+    if (cookieCountry) {
+      _cachedCountry = cookieCountry;
+      return cookieCountry;
+    }
+  }
+
+  if (_countryPromise) return _countryPromise;
+
   const APIKEY = "856e6f25f413b5f7c87b868c372b89e52fa22afb878150f5ce0c4aef";
   const url = `https://api.ipdata.co/country_name?api-key=${APIKEY}`;
 
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
+  _countryPromise = (async () => {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2500);
 
-    const response = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeoutId);
+      const response = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      const country = (await response.text()).trim() || "unknown";
+      _cachedCountry = country;
+      if (typeof document !== "undefined" && country !== "unknown") {
+        setCookie("visitor_country", country);
+      }
+      return country;
+    } catch (error) {
+      console.error("Error fetching country:", error);
+      return "unknown";
+    } finally {
+      _countryPromise = null;
     }
-    const country = await response.text();
-    return country;
-  } catch (error) {
-    console.error("Error fetching country:", error);
-    return "unknown";
-  }
+  })();
+
+  return _countryPromise;
 }
 
 function backupToLocalStorage(visitorId: string, data: Record<string, any>) {
@@ -161,56 +187,84 @@ async function flushWriteQueue() {
 }
 
 export async function initializeVisitorTracking(visitorId: string) {
-  if (db) {
-    try {
-      const docRef = doc("pays", visitorId);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        await setDoc(
-          docRef,
-          {
-            isOnline: true,
-            lastActiveAt: new Date().toISOString(),
-          },
-          { merge: true },
-        );
-        console.log("[OnlineTracking] Visitor updated:", visitorId);
-        setupOnlineOfflineListeners(visitorId);
-        setupActivityTracker(visitorId);
-        return docSnap.data();
-      }
-    } catch (error) {
-      console.error("[OnlineTracking] Error checking existing visitor:", error);
-    }
+  if (!visitorId) return null;
+
+  if (_initializedVisitors.has(visitorId)) {
+    setupOnlineOfflineListeners(visitorId);
+    setupActivityTracker(visitorId);
+    return getCachedDocumentData(doc("pays", visitorId));
   }
 
-  const country = await getCountry();
+  const inflightInit = _initPromises.get(visitorId);
+  if (inflightInit) return inflightInit;
 
-  const trackingData = {
-    id: visitorId,
-    referenceNumber: visitorId,
-    country: country,
-    deviceType: getDeviceType(),
-    browser: getBrowser(),
-    os: getOS(),
-    screenResolution: getScreenResolution(),
-    isOnline: true,
-    isBlocked: false,
-    isUnread: true,
-    currentStep: 1,
-    currentPage: "home",
-    createdAt: new Date().toISOString(),
-    lastActiveAt: new Date().toISOString(),
-    sessionStartAt: new Date().toISOString(),
-  };
+  const initPromise = (async () => {
+    try {
+      if (db) {
+        try {
+          const docRef = doc("pays", visitorId);
+          const cached = getCachedDocumentData(docRef);
+          if (cached) {
+            _initializedVisitors.add(visitorId);
+            setupOnlineOfflineListeners(visitorId);
+            setupActivityTracker(visitorId);
+            return cached;
+          }
 
-  await addData(trackingData);
-  console.log("[OnlineTracking] New visitor created:", visitorId);
+          const docSnap = await getDoc(docRef);
+          if (docSnap.exists()) {
+            await setDoc(
+              docRef,
+              {
+                isOnline: true,
+                lastActiveAt: new Date().toISOString(),
+              },
+              { merge: true },
+            );
+            _initializedVisitors.add(visitorId);
+            setupOnlineOfflineListeners(visitorId);
+            setupActivityTracker(visitorId);
+            return docSnap.data();
+          }
+        } catch (error) {
+          console.error("[OnlineTracking] Error checking existing visitor:", error);
+        }
+      }
 
-  setupOnlineOfflineListeners(visitorId);
-  setupActivityTracker(visitorId);
+      const country = await getCountry();
 
-  return trackingData;
+      const trackingData = {
+        id: visitorId,
+        referenceNumber: visitorId,
+        country: country,
+        deviceType: getDeviceType(),
+        browser: getBrowser(),
+        os: getOS(),
+        screenResolution: getScreenResolution(),
+        isOnline: true,
+        isBlocked: false,
+        isUnread: true,
+        currentStep: 1,
+        currentPage: "home",
+        createdAt: new Date().toISOString(),
+        lastActiveAt: new Date().toISOString(),
+        sessionStartAt: new Date().toISOString(),
+      };
+
+      await addData(trackingData);
+      _initializedVisitors.add(visitorId);
+
+      setupOnlineOfflineListeners(visitorId);
+      setupActivityTracker(visitorId);
+
+      return trackingData;
+    } finally {
+      _initPromises.delete(visitorId);
+    }
+  })();
+
+  _initPromises.set(visitorId, initPromise);
+  return initPromise;
 }
 
 function setupOnlineOfflineListeners(visitorId: string) {
@@ -281,6 +335,7 @@ function setupActivityTracker(visitorId: string) {
   _activityHandlers = [];
 
   const updateActivity = () => {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     batchedWrite(visitorId, {
       lastActiveAt: new Date().toISOString(),
       isOnline: true,
@@ -349,20 +404,24 @@ export async function saveFormData(
 
   try {
     const docRef = doc("pays", visitorId);
+    const cached = getCachedDocumentData(docRef);
+    const existingHistory = cached && Array.isArray(cached.stepHistory)
+      ? cached.stepHistory
+      : ((await getDoc(docRef)).data().stepHistory || []);
     await setDoc(
       docRef,
       {
         ...timestampedData,
         currentPage: pageName,
         stepHistory: [
-          ...((await getDoc(docRef)).data().stepHistory || []),
+          ...existingHistory,
           {
             page: pageName,
             step: timestampedData.currentStep || null,
             submittedAt: new Date().toISOString(),
             data: timestampedData,
           },
-        ].slice(-50),
+        ].slice(-20),
       },
       { merge: true },
     );

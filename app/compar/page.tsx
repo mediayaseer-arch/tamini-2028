@@ -186,7 +186,7 @@ export default function ComparisonPage() {
                   </p>
                 </div>
                 {/* LEFT in RTL: logo */}
-                <div className="w-16 h-14 flex items-center justify-center flex-shrink-0">
+                <div className="w-24 h-14 flex items-center justify-center flex-shrink-0 p-1 bg-white rounded-lg">
                   <img
                     src={offer.company.image_url || "/placeholder.svg"}
                     alt={offer.company.name}

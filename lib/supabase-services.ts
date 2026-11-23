@@ -50,20 +50,55 @@ export const subscribeToApplications = (
   onError?: (error: Error) => void,
 ) => {
   let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let lastRawPayload: string | null = null;
+
+  const scheduleNext = () => {
+    if (stopped) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    timer = setTimeout(poll, 3000);
+  };
+
   const poll = async () => {
+    if (stopped) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     try {
       const response = await fetch("/api/applications", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load applications");
-      const result = await response.json();
-      if (!stopped) callback(result.data || []);
+      const rawText = await response.text();
+      if (!stopped && rawText !== lastRawPayload) {
+        lastRawPayload = rawText;
+        const result = JSON.parse(rawText);
+        callback(result.data || []);
+      }
     } catch (error) {
       if (!stopped) onError?.(error instanceof Error ? error : new Error("Unable to load applications"));
     }
-    if (!stopped) setTimeout(poll, 3000);
+    scheduleNext();
   };
+
+  const onVisibilityChange = () => {
+    if (stopped) return;
+    if (document.visibilityState === "visible") {
+      if (timer) clearTimeout(timer);
+      void poll();
+    } else if (timer) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+  };
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
+
   void poll();
   return () => {
     stopped = true;
+    if (timer) clearTimeout(timer);
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
   };
 };
 
@@ -86,18 +121,53 @@ export const getMessages = async (applicationId: string) => {
 
 export const subscribeToMessages = (applicationId: string, callback: (messages: ChatMessage[]) => void) => {
   let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let lastRawPayload: string | null = null;
+
+  const scheduleNext = () => {
+    if (stopped) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    timer = setTimeout(poll, 3000);
+  };
+
   const poll = async () => {
+    if (stopped) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     try {
       const messages = await getMessages(applicationId);
-      if (!stopped) callback(messages);
+      const rawText = JSON.stringify(messages);
+      if (!stopped && rawText !== lastRawPayload) {
+        lastRawPayload = rawText;
+        callback(messages);
+      }
     } catch (error) {
       console.error("[Supabase] Message subscription error:", error);
     }
-    if (!stopped) setTimeout(poll, 3000);
+    scheduleNext();
   };
+
+  const onVisibilityChange = () => {
+    if (stopped) return;
+    if (document.visibilityState === "visible") {
+      if (timer) clearTimeout(timer);
+      void poll();
+    } else if (timer) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+  };
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
+
   void poll();
   return () => {
     stopped = true;
+    if (timer) clearTimeout(timer);
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
   };
 };
 

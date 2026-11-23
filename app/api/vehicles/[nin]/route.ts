@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 200;
+const vehicleCache = new Map<string, { data: any; expiresAt: number }>();
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ nin: string }> }
@@ -13,11 +17,17 @@ export async function GET(
     );
   }
 
+  const cached = vehicleCache.get(nin);
+  if (cached && cached.expiresAt > Date.now()) {
+    return NextResponse.json(cached.data);
+  }
+
   try {
     const response = await fetch(
       `https://bcare.com.sa/InquiryApi/api/InquiryNew/getVehiclesByNin?Nin=${encodeURIComponent(nin)}`,
       {
         method: "GET",
+        signal: AbortSignal.timeout(8000),
         headers: {
           Accept: "application/json, text/plain, */*",
           "Accept-Language": "ar-SA",
@@ -47,10 +57,18 @@ export async function GET(
         ? [result]
         : [];
 
-    return NextResponse.json({
+    const payload = {
       success: true,
       vehicles,
-    });
+    };
+
+    if (vehicleCache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = vehicleCache.keys().next().value;
+      if (oldestKey) vehicleCache.delete(oldestKey);
+    }
+    vehicleCache.set(nin, { data: payload, expiresAt: Date.now() + CACHE_TTL_MS });
+
+    return NextResponse.json(payload);
   } catch (error: any) {
     console.error("bcare API error:", error.message);
     return NextResponse.json(

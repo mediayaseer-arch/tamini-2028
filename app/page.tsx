@@ -15,7 +15,6 @@ import {
   Headphones,
   Lock,
   Loader2,
-  Sparkles,
   ChevronLeft,
   Zap,
   BadgeCheck,
@@ -24,17 +23,21 @@ import {
 } from "lucide-react";
 
 const companies = [
-  { name: "تكافل الراجحي", img: "/companies/company-1.png" },
-  { name: "بروج للتأمين", img: "/companies/company-2.png" },
-  { name: "الدرع العربي", img: "/companies/company-3.png" },
-  { name: "أسيج", img: "/companies/company-4.png" },
+  { name: "تكافل الراجحي", img: "/assets/aistudio/IMG_0346_601a9dad_601a9dad.webp" },
+  { name: "التعاونية", img: "/assets/aistudio/IMG_0347_dab5fb18_dab5fb18.png" },
+  { name: "سلامة", img: "/assets/aistudio/IMG_0350_608d5952_608d5952.jpeg" },
+  { name: "ليفا للتأمين", img: "/assets/aistudio/IMG_0351_8dfe2fe0_8dfe2fe0.png" },
+  { name: "بروج للتأمين", img: "/assets/aistudio/images__2__8401ef11.png" },
+  { name: "الدرع العربي", img: "/assets/aistudio/ASI_Logo_small_size_02_f6a90809.png" },
+  { name: "أسيج", img: "/assets/aistudio/IMG_0353_8383b459_8383b459.png" },
+  { name: "ولاء للتأمين", img: "/assets/aistudio/11980dbc89540_9341a983.jpg" },
+  { name: "جي آي جي", img: "/assets/aistudio/IMG_0348_6bb45961_6bb45961.png" },
+  { name: "الصقر للتأمين", img: "/assets/aistudio/03e3f00a-b2ba-47e0-9583-78fe7fdc500a_a224ae0f.webp" },
+  { name: "أليانز", img: "/assets/aistudio/images_83ab9a4e.png" },
+  { name: "الخليجية العامة", img: "/assets/aistudio/dc9950a5-172b-496e-a3c9-b5aa93736985_2b0c429c.png" },
+  { name: "أمانة للتأمين", img: "/assets/aistudio/images__1__f9ec272a.jpg" },
   { name: "ميدغلف", img: "/companies/company-5.png" },
-  { name: "الصقر للتأمين", img: "/companies/company-6.png" },
-  { name: "AXA", img: "/companies/company-7.png" },
-  { name: "التعاونية", img: "/companies/company-8.png" },
-  { name: "سلامة", img: "/companies/company-9.png" },
-  { name: "ولاء للتأمين", img: "/companies/company-10.png" },
-  { name: "الأهلية", img: "/companies/company-11.png" },
+  { name: "الاتحاد للتأمين", img: "/companies/company-11.png" },
 ];
 
 const steps = [
@@ -166,6 +169,8 @@ export default function LandingPage() {
               <img
                 src="/motor-hero.webp"
                 alt="تأمين المركبات"
+                fetchPriority="high"
+                decoding="async"
                 className="relative z-10 w-[260px] md:w-[400px] drop-shadow-2xl"
               />
 
@@ -196,7 +201,7 @@ export default function LandingPage() {
 
             <div className="flex-1 text-center md:text-right space-y-7">
               <div className="inline-flex items-center gap-2 bg-gradient-to-l from-blue-50 to-indigo-50 border border-blue-100/80 rounded-full px-5 py-2 shadow-sm">
-                <Sparkles className="w-3.5 h-3.5 text-[#1976d2]" />
+                <Zap className="w-3.5 h-3.5 text-[#1976d2]" />
                 <span className="text-[12px] font-bold text-[#1976d2]">أسرع منصة تأمين في السعودية</span>
               </div>
 
@@ -249,9 +254,20 @@ export default function LandingPage() {
           <div className="relative overflow-hidden">
             <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-l from-transparent to-white z-10" />
             <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-r from-transparent to-white z-10" />
-            <div className="flex items-center gap-10 md:gap-14 animate-marquee whitespace-nowrap">
+            <div className="flex items-center gap-6 md:gap-8 animate-marquee whitespace-nowrap">
               {[...companies, ...companies].map((c, i) => (
-                <img key={`${c.name}-${i}`} src={c.img} alt={c.name} className="h-8 md:h-11 object-contain opacity-60 hover:opacity-100 transition-all duration-300 shrink-0" />
+                <div
+                  key={`${c.name}-${i}`}
+                  className="h-14 px-4 py-2 bg-white rounded-xl border border-gray-100 shadow-xs flex items-center justify-center shrink-0"
+                >
+                  <img
+                    src={c.img}
+                    alt={c.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-9 max-w-[120px] object-contain opacity-85 hover:opacity-100 transition-all duration-300"
+                  />
+                </div>
               ))}
             </div>
           </div>
@@ -278,7 +294,7 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto px-4">
           <div className="text-center mb-16">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1976d2] bg-blue-50 rounded-full px-5 py-2 mb-5 tracking-wide border border-blue-100/50">
-              <Sparkles className="w-3 h-3" />
+              <Zap className="w-3 h-3" />
               خطوات بسيطة
             </span>
             <h2 className="text-[26px] md:text-[34px] font-black text-[#1a2742]">كيف تعمل الخدمة؟</h2>
@@ -343,7 +359,7 @@ export default function LandingPage() {
 
         <div className="relative max-w-4xl mx-auto px-4 text-center">
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-2 mb-8 border border-white/10">
-            <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+            <BadgeCheck className="w-3.5 h-3.5 text-yellow-300" />
             <span className="text-yellow-200/90 font-bold text-[12px] tracking-wide">كاش باك</span>
           </div>
           <h2 className="text-[28px] md:text-[44px] font-black text-white mb-4 leading-tight">
@@ -371,7 +387,7 @@ export default function LandingPage() {
               { img: "/vision2030-grey.svg", label: "رؤية 2030" },
             ].map((b) => (
               <div key={b.label} className="group flex items-center gap-3 bg-white rounded-2xl px-6 py-3.5 shadow-sm border border-gray-100/80 hover:shadow-lg hover:shadow-gray-100/40 hover:-translate-y-0.5 transition-all duration-300">
-                <img src={b.img} alt={b.label} className="h-7 object-contain group-hover:scale-105 transition-transform" />
+                <img src={b.img} alt={b.label} loading="lazy" decoding="async" className="h-7 object-contain group-hover:scale-105 transition-transform" />
                 <span className="text-[12px] font-semibold text-gray-500">{b.label}</span>
               </div>
             ))}
