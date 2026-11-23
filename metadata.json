@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix tnamins2",
+  "description": "Imported from GitHub: mediayaseer-arch/tnamins2",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
