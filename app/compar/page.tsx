@@ -64,7 +64,9 @@ export default function ComparisonPage() {
     return mainPrice + featuresPrice + expensesTotal;
   };
 
-  const filteredOffers = offerData.filter((o) => o.type === offersTab);
+  const filteredOffers = offerData
+    .filter((o) => o.type === offersTab)
+    .sort((a, b) => calculateOfferTotal(a) - calculateOfferTotal(b));
 
   const handleSelectOffer = async (offer: (typeof offerData)[0]) => {
     setSelectedOffer(offer);

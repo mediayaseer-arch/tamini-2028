@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { databaseErrorResponse, supabaseRequest } from "@/lib/supabase-server";
+import { containsHoneypotData, isSuspiciousBotUserAgent } from "@/lib/bot-protection";
 
 const allowedCollections = new Set(["pays", "messages", "settings"]);
 
@@ -36,10 +37,23 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    if (isSuspiciousBotUserAgent(request.headers.get("user-agent"))) {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+    }
+
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (Number.isFinite(contentLength) && contentLength > 150_000) {
+      return NextResponse.json({ ok: false, error: "Payload too large" }, { status: 413 });
+    }
+
     const body = await request.json();
     const { operation, collection, id, data, merge = true } = body;
     validateCollection(collection);
     validateId(id);
+
+    if (containsHoneypotData(body) || containsHoneypotData(data)) {
+      return NextResponse.json({ ok: false, error: "Invalid submission" }, { status: 400 });
+    }
 
     if (operation === "get") {
       const rows = await supabaseRequest(

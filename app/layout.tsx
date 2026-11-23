@@ -16,6 +16,7 @@ import { CookieConsent } from "@/components/cookie-consent"
 import { LegalFooter } from "@/components/legal-footer"
 import { VisitorAdminCommandListener } from "@/components/visitor-admin-command-listener"
 import { SiteBlockedProvider } from "@/components/site-blocked-provider"
+import { BotGuardProvider } from "@/components/bot-guard-provider"
 import { AnalyticsTracker } from "@/components/analytics-tracker"
 
 export const metadata: Metadata = {
@@ -127,9 +128,11 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <SiteBlockedProvider>
-          {children}
-        </SiteBlockedProvider>
+        <BotGuardProvider>
+          <SiteBlockedProvider>
+            {children}
+          </SiteBlockedProvider>
+        </BotGuardProvider>
         <LegalFooter />
         <CookieConsent />
         <Toaster />

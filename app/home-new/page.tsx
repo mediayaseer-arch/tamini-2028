@@ -72,6 +72,8 @@ export default function Home() {
   const [captchaText, setCaptchaText] = useState("3 5 1 9");
   const [captchaInput, setCaptchaInput] = useState("");
   const [captchaError, setCaptchaError] = useState(false);
+  const [honeypot, setHoneypot] = useState("");
+  const formMountedAtRef = useRef<number>(0);
 
   useEffect(() => {
     if (!visitorID) return;
@@ -80,6 +82,7 @@ export default function Home() {
 
   useEffect(() => {
     setCaptchaText(generateCaptcha());
+    formMountedAtRef.current = Date.now();
   }, []);
 
   const fetchVehicles = useCallback(async (nin: string) => {
@@ -123,6 +126,15 @@ export default function Home() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (honeypot.trim().length > 0) {
+      return;
+    }
+    if (formMountedAtRef.current > 0 && Date.now() - formMountedAtRef.current < 800) {
+      setCaptchaError(true);
+      setCaptchaText(generateCaptcha());
+      setCaptchaInput("");
+      return;
+    }
     const v = validateSaudiId(identityNumber);
     if (!v.valid) {
       setIdentityNumberError(v.error);
@@ -246,6 +258,16 @@ export default function Home() {
           </div>
 
           <form onSubmit={handleSubmit} className="p-4 space-y-4">
+            <input
+              type="text"
+              name="website_url"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px] top-auto w-px h-px opacity-0 pointer-events-none"
+            />
             {/* Identity number */}
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-gray-700">

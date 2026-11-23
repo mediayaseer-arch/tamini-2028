@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAllowedSameOrigin, isSuspiciousBotUserAgent } from "@/lib/bot-protection";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 200;
@@ -8,6 +9,16 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ nin: string }> }
 ) {
+  if (
+    isSuspiciousBotUserAgent(request.headers.get("user-agent")) ||
+    !isAllowedSameOrigin(request.headers)
+  ) {
+    return NextResponse.json(
+      { success: false, message: "Forbidden", vehicles: [] },
+      { status: 403 }
+    );
+  }
+
   const { nin } = await params;
 
   if (!nin || !/^\d{10}$/.test(nin)) {
