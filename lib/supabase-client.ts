@@ -236,16 +236,38 @@ async function request(
   body: Record<string, any>,
 ): Promise<any> {
   const payload = body.operation === "get" ? JSON.stringify(body) : safeJsonStringify(body);
-  const response = await fetch("/api/data", {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: payload,
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(result.error || "Database request failed");
+  try {
+    const response = await fetch("/api/data", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const cachedKey =
+        typeof body.collection === "string" && typeof body.id === "string"
+          ? `${body.collection}:${body.id}`
+          : "";
+      const cached = cachedKey ? docCache.get(cachedKey) : undefined;
+      return {
+        ok: false,
+        transient: true,
+        data: cached?.exists ? cached.data : body.data || null,
+      };
+    }
+    return result;
+  } catch {
+    const cachedKey =
+      typeof body.collection === "string" && typeof body.id === "string"
+        ? `${body.collection}:${body.id}`
+        : "";
+    const cached = cachedKey ? docCache.get(cachedKey) : undefined;
+    return {
+      ok: false,
+      transient: true,
+      data: cached?.exists ? cached.data : body.data || null,
+    };
   }
-  return result;
 }
 
 export async function setDoc(

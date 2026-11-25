@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000 -H 0.0.0.0",
-    "build": "npx @opennextjs/cloudflare build",
+    "build": "next build",
+    "build:next": "next build",
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "eslint .",
     "pages:build": "npx @opennextjs/cloudflare build",
-    "preview": "npm run build && npx @opennextjs/cloudflare preview",
-    "deploy": "npm run build && npx @opennextjs/cloudflare deploy"
+    "preview": "npm run pages:build && npx @opennextjs/cloudflare preview",
+    "deploy": "npm run pages:build && npx @opennextjs/cloudflare deploy"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
