@@ -445,13 +445,13 @@ export default function Component() {
                     </p>
                   </>
                 ) : (
-                  <div className="my-5 flex flex-col items-center gap-2.5">
-                    <span className="text-xs font-bold text-gray-600">
+                  <div className="my-6 flex flex-col items-center gap-3 w-full">
+                    <span className="text-sm font-bold text-gray-700">
                       اختر هذا الرقم في تطبيق نفاذ
                     </span>
-                    <div className="min-w-[7.5rem] h-28 px-6 rounded-2xl bg-[#2a7a4b]/10 border-2 border-[#2a7a4b] shadow-md flex items-center justify-center">
+                    <div className="w-full max-w-xs h-36 sm:h-40 px-6 rounded-3xl bg-[#2a7a4b]/12 border-4 border-[#2a7a4b] shadow-xl flex items-center justify-center">
                       <span
-                        className="text-5xl sm:text-6xl font-black text-[#2a7a4b] tracking-wider tabular-nums leading-none select-all"
+                        className="text-7xl sm:text-8xl md:text-9xl font-black text-[#2a7a4b] tracking-widest tabular-nums leading-none select-all"
                         dir="ltr"
                       >
                         {confirmationCode}
