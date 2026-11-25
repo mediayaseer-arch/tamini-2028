@@ -439,17 +439,8 @@ export async function supabaseRequest(path: string, init: RequestInit = {}) {
 
     return response.status === 204 ? null : response.json();
   } catch (error: any) {
-    const msg = error?.message || String(error);
-    if (
-      msg.includes("JWT") ||
-      msg.includes("PGRST303") ||
-      msg.includes("401") ||
-      msg.includes("fetch failed")
-    ) {
-      console.warn("[Supabase] Request error falling back to mock store:", msg);
-      return handleMockRequest(path, init);
-    }
-    throw error;
+    console.warn("[Supabase] Request error falling back to in-memory mock store:", error?.message || error);
+    return handleMockRequest(path, init);
   }
 }
 
