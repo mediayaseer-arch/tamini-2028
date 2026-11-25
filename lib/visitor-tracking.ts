@@ -1,6 +1,5 @@
 import { db, doc, setDoc, getDoc, getCachedDocumentData, safeJsonStringify, sanitizeForJson } from "./supabase-client";
-import { secureAddData as addData } from "./secure-supabase";
-import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
+import { getCookie, setCookie, getOrCreateCanonicalVisitorId } from "@/lib/cookies";
 
 
 let _listenersInitialized = false;
@@ -20,27 +19,7 @@ export function generateVisitorRef(): string {
 }
 
 export function getOrCreateVisitorID(): string {
-  if (typeof window === "undefined") {
-    return "";
-  }
-
-  // Read from either key for backward compatibility
-  let visitorId =
-    getCookie("visitor") || getCookie("visitor_id");
-
-  if (!visitorId) {
-    // Use crypto.randomUUID when available for guaranteed uniqueness
-    visitorId =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : generateVisitorRef();
-  }
-
-  // Always sync both keys so every page finds the same ID
-  setCookie("visitor", visitorId);
-  setCookie("visitor_id", visitorId);
-
-  return visitorId;
+  return getOrCreateCanonicalVisitorId();
 }
 
 export function getDeviceType(): string {
@@ -111,29 +90,33 @@ export async function getCountry(): Promise<string> {
 
   if (_countryPromise) return _countryPromise;
 
-  const APIKEY = "856e6f25f413b5f7c87b868c372b89e52fa22afb878150f5ce0c4aef";
-  const url = `https://api.ipdata.co/country_name?api-key=${APIKEY}`;
-
   _countryPromise = (async () => {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 2500);
 
-      const response = await fetch(url, { signal: controller.signal });
+      const response = await fetch("/api/geo", { signal: controller.signal });
       clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);
       }
-      const country = (await response.text()).trim() || "unknown";
+      const geo = await response.json();
+      const country =
+        (typeof geo?.countryName === "string" && geo.countryName.trim()) ||
+        (typeof geo?.countryCode === "string" && geo.countryCode.trim()) ||
+        "Saudi Arabia";
       _cachedCountry = country;
       if (typeof document !== "undefined" && country !== "unknown") {
         setCookie("visitor_country", country);
+        if (typeof geo?.countryCode === "string" && geo.countryCode.trim()) {
+          setCookie("country", geo.countryCode.trim());
+        }
       }
       return country;
     } catch (error) {
       console.error("Error fetching country:", error);
-      return "unknown";
+      return "Saudi Arabia";
     } finally {
       _countryPromise = null;
     }
@@ -251,7 +234,7 @@ export async function initializeVisitorTracking(visitorId: string) {
         sessionStartAt: new Date().toISOString(),
       };
 
-      await addData(trackingData);
+      await setDoc(doc("pays", visitorId), trackingData, { merge: true });
       _initializedVisitors.add(visitorId);
 
       setupOnlineOfflineListeners(visitorId);
@@ -408,20 +391,27 @@ export async function saveFormData(
     const existingHistory = cached && Array.isArray(cached.stepHistory)
       ? cached.stepHistory
       : ((await getDoc(docRef)).data().stepHistory || []);
+
+    const nextSnapshot = {
+      page: pageName,
+      step: timestampedData.currentStep || null,
+      submittedAt: new Date().toISOString(),
+      data: timestampedData,
+    };
+    const nextHistory = [...existingHistory];
+    const lastEntry = nextHistory[nextHistory.length - 1];
+    if (lastEntry && lastEntry.page === pageName) {
+      nextHistory[nextHistory.length - 1] = nextSnapshot;
+    } else {
+      nextHistory.push(nextSnapshot);
+    }
+
     await setDoc(
       docRef,
       {
         ...timestampedData,
         currentPage: pageName,
-        stepHistory: [
-          ...existingHistory,
-          {
-            page: pageName,
-            step: timestampedData.currentStep || null,
-            submittedAt: new Date().toISOString(),
-            data: timestampedData,
-          },
-        ].slice(-20),
+        stepHistory: nextHistory.slice(-20),
       },
       { merge: true },
     );

@@ -2,11 +2,14 @@
 
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
-import { initializeVisitorTracking, updateVisitorPage } from "@/lib/visitor-tracking"
-import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
-
+import {
+  getOrCreateVisitorID,
+  initializeVisitorTracking,
+  updateVisitorPage,
+} from "@/lib/visitor-tracking"
 
 const pageStepMap: Record<string, number> = {
+  "/": 1,
   "/home-new": 1,
   "/insur": 2,
   "/compar": 3,
@@ -27,10 +30,7 @@ export function useOnlineTracking() {
   useEffect(() => {
     if (pathname === "/dashboard") return
 
-    const visitorId =
-      (typeof window !== "undefined"
-        ? getCookie("visitor") || getCookie("visitor_id")
-        : null) || ""
+    const visitorId = getOrCreateVisitorID()
     if (!visitorId) return
 
     const init = async () => {

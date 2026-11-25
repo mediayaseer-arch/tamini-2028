@@ -1,4 +1,4 @@
-import { getCookie } from "./cookies";
+import { getOrCreateCanonicalVisitorId } from "./cookies";
 
 export type DocumentReference = { collection: string; id: string };
 
@@ -20,15 +20,26 @@ function normalizeCollectionName(collection: string): string {
   return collection;
 }
 
+function normalizeRecordId(collection: string, rawId: string): string {
+  if (collection !== "visitor_records") return rawId;
+  const trimmed = typeof rawId === "string" ? rawId.trim() : "";
+  if (!trimmed || trimmed === "unknown" || trimmed === "undefined" || trimmed === "null") {
+    return typeof window !== "undefined" ? getOrCreateCanonicalVisitorId() : trimmed;
+  }
+  return trimmed;
+}
+
 export function doc(
   param1: unknown,
   param2: string,
   param3?: string,
 ): DocumentReference {
   if (typeof param3 === "string") {
-    return { collection: normalizeCollectionName(param2), id: param3 };
+    const collection = normalizeCollectionName(param2);
+    return { collection, id: normalizeRecordId(collection, param3) };
   }
-  return { collection: normalizeCollectionName(String(param1)), id: param2 };
+  const collection = normalizeCollectionName(String(param1));
+  return { collection, id: normalizeRecordId(collection, param2) };
 }
 
 function isPlainObject(value: object): boolean {
@@ -175,6 +186,8 @@ type SnapshotChannel = {
 
 const docCache = new Map<string, CachedDocEntry>();
 const inflightReads = new Map<string, Promise<DocumentSnapshot>>();
+const writeChains = new Map<string, Promise<any>>();
+const lastAddDataSignature = new Map<string, { sig: string; ts: number }>();
 const snapshotChannels = new Map<string, SnapshotChannel>();
 
 function getDocKey(reference: DocumentReference): string {
@@ -240,38 +253,66 @@ export async function setDoc(
   data: Record<string, any>,
   options: { merge?: boolean } = {},
 ) {
-  const merge = options.merge !== false;
-  const result = await request("POST", {
-    operation: "upsert",
+  const normalizedRef: DocumentReference = {
     collection: reference.collection,
-    id: reference.id,
-    data,
-    merge,
-  });
+    id: normalizeRecordId(reference.collection, reference.id),
+  };
+  if (normalizedRef.collection === "page_view_events") return null;
+  if (!normalizedRef.id) return null;
+
+  const merge = options.merge !== false;
+  const key = getDocKey(normalizedRef);
+
+  const runWrite = async () => {
+    const result = await request("POST", {
+      operation: "upsert",
+      collection: normalizedRef.collection,
+      id: normalizedRef.id,
+      data,
+      merge,
+    });
+
+    if (
+      normalizedRef.collection !== "chat_messages" &&
+      normalizedRef.collection !== "page_view_events"
+    ) {
+      const serverPayload = result?.data?.payload || result?.data;
+      if (serverPayload && typeof serverPayload === "object") {
+        const entry = updateDocCache(normalizedRef, true, {
+          ...serverPayload,
+          id: normalizedRef.id,
+        });
+        notifyChannelSubscribers(key, normalizedRef.id, entry);
+      } else {
+        const existing = docCache.get(key);
+        const nextData = merge
+          ? { ...(existing?.data || {}), ...data, id: normalizedRef.id }
+          : { ...data, id: normalizedRef.id };
+        const entry = updateDocCache(normalizedRef, true, nextData);
+        notifyChannelSubscribers(key, normalizedRef.id, entry);
+      }
+    }
+
+    return result;
+  };
 
   if (
-    reference.collection !== "chat_messages" &&
-    reference.collection !== "page_view_events"
+    normalizedRef.collection === "chat_messages" ||
+    normalizedRef.collection === "page_view_events"
   ) {
-    const key = getDocKey(reference);
-    const serverPayload = result?.data?.payload || result?.data;
-    if (serverPayload && typeof serverPayload === "object") {
-      const entry = updateDocCache(reference, true, {
-        ...serverPayload,
-        id: reference.id,
-      });
-      notifyChannelSubscribers(key, reference.id, entry);
-    } else {
-      const existing = docCache.get(key);
-      const nextData = merge
-        ? { ...(existing?.data || {}), ...data, id: reference.id }
-        : { ...data, id: reference.id };
-      const entry = updateDocCache(reference, true, nextData);
-      notifyChannelSubscribers(key, reference.id, entry);
-    }
+    return runWrite();
   }
 
-  return result;
+  const prevChain = writeChains.get(key) || Promise.resolve();
+  const nextChain = prevChain.catch(() => {}).then(runWrite);
+  writeChains.set(key, nextChain);
+  try {
+    return await nextChain;
+  } finally {
+    if (writeChains.get(key) === nextChain) {
+      writeChains.delete(key);
+    }
+  }
 }
 
 export async function updateDoc(
@@ -282,6 +323,9 @@ export async function updateDoc(
 }
 
 export async function getDoc(reference: DocumentReference): Promise<DocumentSnapshot> {
+  if (reference.collection === "page_view_events") {
+    return makeSnapshot(reference.id, { exists: false, data: {}, rawJson: "null" });
+  }
   const key = getDocKey(reference);
   const pending = inflightReads.get(key);
   if (pending) return pending;
@@ -423,8 +467,28 @@ export async function addData(data: Record<string, any>) {
     return;
   }
   const sanitized = sanitizeForJson(data) || {};
-  const visitorId = sanitized.id || getCookie("visitor") || "visitor_" + Math.random().toString(36).substring(2, 9);
+  const canonicalId =
+    typeof window !== "undefined" ? getOrCreateCanonicalVisitorId() : "";
+  const explicitId =
+    typeof sanitized.id === "string" &&
+    sanitized.id.trim() &&
+    sanitized.id !== "unknown"
+      ? sanitized.id.trim()
+      : "";
+  const visitorId = canonicalId || explicitId;
+  if (!visitorId) return;
+
   sanitized.id = visitorId;
+  delete sanitized.stepHistory;
+
+  const { timestamp: _ts, insurCompletedAt: _ic, comparCompletedAt: _cc, nafadUpdatedAt: _nu, lastActiveAt: _la, ...sigFields } = sanitized;
+  const payloadSig = JSON.stringify(sigFields);
+  const nowMs = Date.now();
+  const prevSig = lastAddDataSignature.get(visitorId);
+  if (prevSig && prevSig.sig === payloadSig && nowMs - prevSig.ts < 2500) {
+    return;
+  }
+  lastAddDataSignature.set(visitorId, { sig: payloadSig, ts: nowMs });
 
   const reference = doc(db, "visitor_records", visitorId);
   let previousSteps: any[] = [];
@@ -438,19 +502,32 @@ export async function addData(data: Record<string, any>) {
     }
   }
 
+  const nowIso = new Date().toISOString();
   const stepSnapshot = {
     page: sanitized.currentPage || null,
     step: sanitized.currentStep || null,
-    submittedAt: new Date().toISOString(),
+    submittedAt: nowIso,
     data: sanitized,
   };
+
+  const nextSteps = [...previousSteps];
+  const lastStep = nextSteps[nextSteps.length - 1];
+  if (
+    lastStep &&
+    lastStep.page === stepSnapshot.page &&
+    lastStep.step === stepSnapshot.step
+  ) {
+    nextSteps[nextSteps.length - 1] = stepSnapshot;
+  } else {
+    nextSteps.push(stepSnapshot);
+  }
 
   return setDoc(
     reference,
     {
       ...sanitized,
       isUnread: true,
-      stepHistory: [...previousSteps, stepSnapshot].slice(-20),
+      stepHistory: nextSteps.slice(-20),
     },
     { merge: true },
   );
@@ -462,24 +539,8 @@ export async function getData(id: string) {
 }
 
 export function logAnalyticsEvent(
-  eventName: string,
-  params: Record<string, any> = {},
+  _eventName: string,
+  _params: Record<string, any> = {},
 ) {
-  if (typeof window === "undefined") return;
-  const visitorId = getCookie("visitor") || getCookie("visitor_id") || null;
-  const page =
-    typeof params.page_path === "string"
-      ? params.page_path
-      : window.location.pathname;
-
-  void fetch("/api/events", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: safeJsonStringify({
-      page,
-      visitor_id: visitorId,
-      event_name: eventName || "page_view",
-      metadata: params,
-    }),
-  }).catch(() => {});
+  // page_view_events tracking is disabled
 }

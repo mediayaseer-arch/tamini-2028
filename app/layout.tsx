@@ -3,7 +3,6 @@ import type { Metadata } from "next"
 import { Cairo } from "next/font/google"
 import "./globals.css"
 import type { Viewport } from "next"
-import { Suspense } from "react"
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -17,7 +16,6 @@ import { LegalFooter } from "@/components/legal-footer"
 import { VisitorAdminCommandListener } from "@/components/visitor-admin-command-listener"
 import { SiteBlockedProvider } from "@/components/site-blocked-provider"
 import { BotGuardProvider } from "@/components/bot-guard-provider"
-import { AnalyticsTracker } from "@/components/analytics-tracker"
 
 export const metadata: Metadata = {
   title: {
@@ -140,9 +138,6 @@ export default function RootLayout({
         <Toaster />
         <OnlineTracker />
         <VisitorAdminCommandListener />
-        <Suspense fallback={null}>
-          <AnalyticsTracker />
-        </Suspense>
       </body>
     </html>
   )

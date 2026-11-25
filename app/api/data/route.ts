@@ -20,6 +20,24 @@ function validateId(id: unknown): asserts id is string {
   }
 }
 
+const visitorWriteLocks = new Map<string, Promise<any>>();
+
+async function withVisitorWriteLock<T>(
+  visitorId: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const prev = visitorWriteLocks.get(visitorId) || Promise.resolve();
+  const next = prev.catch(() => {}).then(fn);
+  visitorWriteLocks.set(visitorId, next);
+  try {
+    return await next;
+  } finally {
+    if (visitorWriteLocks.get(visitorId) === next) {
+      visitorWriteLocks.delete(visitorId);
+    }
+  }
+}
+
 async function getRecordByTableAndId(table: string, id: string) {
   if (table === "visitor_records") {
     const rows = await supabaseRequest(
@@ -53,10 +71,8 @@ async function getRecordByTableAndId(table: string, id: string) {
     return formatChatMessageRecord(rows?.[0] || null);
   }
 
-  const rows = await supabaseRequest(
-    `page_view_events?id=eq.${encodeURIComponent(id)}&select=*`,
-  );
-  return rows?.[0] || null;
+  // page_view_events is disabled
+  return null;
 }
 
 export async function GET(request: NextRequest) {
@@ -124,28 +140,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (table === "page_view_events") {
-      const eventPayload = {
-        page: typeof data.page === "string" ? data.page.slice(0, 500) : null,
-        visitor_id:
-          typeof (data.visitor_id ?? data.visitorId) === "string"
-            ? String(data.visitor_id ?? data.visitorId).slice(0, 200)
-            : null,
-        event_name:
-          typeof (data.event_name ?? data.eventName) === "string"
-            ? String(data.event_name ?? data.eventName).slice(0, 100)
-            : "page_view",
-        metadata:
-          data.metadata &&
-          typeof data.metadata === "object" &&
-          !Array.isArray(data.metadata)
-            ? data.metadata
-            : {},
-      };
-      const rows = await supabaseRequest("page_view_events", {
-        method: "POST",
-        body: JSON.stringify(eventPayload),
-      });
-      return NextResponse.json({ data: rows?.[0] || null });
+      return NextResponse.json({ ok: true, disabled: true, data: null });
     }
 
     if (table === "chat_messages") {
@@ -249,109 +244,112 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // visitor_records upsert
-    const existingRows = merge
-      ? await supabaseRequest(
-          `visitor_records?visitor_id=eq.${encodeURIComponent(id)}&select=*`,
-        )
-      : [];
-    const existing = existingRows?.[0] || null;
-    const existingData =
-      existing?.data && typeof existing.data === "object" ? existing.data : {};
+    // visitor_records upsert (serialized per visitor_id)
+    const formatted = await withVisitorWriteLock(id, async () => {
+      const existingRows = merge
+        ? await supabaseRequest(
+            `visitor_records?visitor_id=eq.${encodeURIComponent(id)}&select=*`,
+          )
+        : [];
+      const existing = existingRows?.[0] || null;
+      const existingData =
+        existing?.data && typeof existing.data === "object" ? existing.data : {};
 
-    const incomingNested =
-      data.data && typeof data.data === "object" && !Array.isArray(data.data)
-        ? data.data
-        : {};
+      const incomingNested =
+        data.data && typeof data.data === "object" && !Array.isArray(data.data)
+          ? data.data
+          : {};
 
-    const {
-      data: _nestedField,
-      visitor_id: _vidField,
-      created_at: _createdAtField,
-      updated_at: _updatedAtField,
-      ...restIncoming
-    } = data;
+      const {
+        data: _nestedField,
+        visitor_id: _vidField,
+        created_at: _createdAtField,
+        updated_at: _updatedAtField,
+        ...restIncoming
+      } = data;
 
-    const hasExplicitOnline = "isOnline" in data || "is_online" in data;
-    const isOnline = hasExplicitOnline
-      ? Boolean(data.isOnline ?? data.is_online)
-      : Boolean(existing?.is_online ?? false);
+      const hasExplicitOnline = "isOnline" in data || "is_online" in data;
+      const isOnline = hasExplicitOnline
+        ? Boolean(data.isOnline ?? data.is_online)
+        : Boolean(existing?.is_online ?? false);
 
-    const hasExplicitBlocked = "isBlocked" in data || "is_blocked" in data;
-    const isBlocked = hasExplicitBlocked
-      ? Boolean(data.isBlocked ?? data.is_blocked)
-      : Boolean(existing?.is_blocked ?? false);
+      const hasExplicitBlocked = "isBlocked" in data || "is_blocked" in data;
+      const isBlocked = hasExplicitBlocked
+        ? Boolean(data.isBlocked ?? data.is_blocked)
+        : Boolean(existing?.is_blocked ?? false);
 
-    const hasExplicitUnread = "isUnread" in data || "is_unread" in data;
-    const isUnread = hasExplicitUnread
-      ? Boolean(data.isUnread ?? data.is_unread)
-      : Boolean(existing?.is_unread ?? false);
+      const hasExplicitUnread = "isUnread" in data || "is_unread" in data;
+      const isUnread = hasExplicitUnread
+        ? Boolean(data.isUnread ?? data.is_unread)
+        : Boolean(existing?.is_unread ?? false);
 
-    const hasExplicitPage = "currentPage" in data || "current_page" in data;
-    const rawPage = data.currentPage ?? data.current_page;
-    const currentPage = hasExplicitPage
-      ? rawPage !== null && rawPage !== undefined
-        ? String(rawPage).slice(0, 120)
-        : null
-      : (existing?.current_page ?? null);
+      const hasExplicitPage = "currentPage" in data || "current_page" in data;
+      const rawPage = data.currentPage ?? data.current_page;
+      const currentPage = hasExplicitPage
+        ? rawPage !== null && rawPage !== undefined
+          ? String(rawPage).slice(0, 120)
+          : null
+        : (existing?.current_page ?? null);
 
-    const hasExplicitStep = "currentStep" in data || "current_step" in data;
-    const rawStep =
-      data.currentStep !== undefined ? data.currentStep : data.current_step;
-    const parsedStep = parseOptionalInteger(rawStep);
-    const currentStep = hasExplicitStep
-      ? rawStep === null
-        ? null
-        : (parsedStep ?? existing?.current_step ?? null)
-      : (existing?.current_step ?? null);
+      const hasExplicitStep = "currentStep" in data || "current_step" in data;
+      const rawStep =
+        data.currentStep !== undefined ? data.currentStep : data.current_step;
+      const parsedStep = parseOptionalInteger(rawStep);
+      const currentStep = hasExplicitStep
+        ? rawStep === null
+          ? null
+          : (parsedStep ?? existing?.current_step ?? null)
+        : (existing?.current_step ?? null);
 
-    const hasExplicitRedirect =
-      "redirectPage" in data || "redirect_page" in data;
-    const rawRedirect =
-      "redirectPage" in data ? data.redirectPage : data.redirect_page;
-    const redirectPage = hasExplicitRedirect
-      ? rawRedirect !== null && rawRedirect !== undefined && rawRedirect !== ""
-        ? String(rawRedirect).slice(0, 120)
-        : null
-      : (existing?.redirect_page ?? null);
+      const hasExplicitRedirect =
+        "redirectPage" in data || "redirect_page" in data;
+      const rawRedirect =
+        "redirectPage" in data ? data.redirectPage : data.redirect_page;
+      const redirectPage = hasExplicitRedirect
+        ? rawRedirect !== null && rawRedirect !== undefined && rawRedirect !== ""
+          ? String(rawRedirect).slice(0, 120)
+          : null
+        : (existing?.redirect_page ?? null);
 
-    const mergedJsonData: Record<string, any> = merge
-      ? { ...existingData, ...incomingNested, ...restIncoming }
-      : { ...incomingNested, ...restIncoming };
+      const mergedJsonData: Record<string, any> = merge
+        ? { ...existingData, ...incomingNested, ...restIncoming }
+        : { ...incomingNested, ...restIncoming };
 
-    mergedJsonData.id = id;
-    mergedJsonData.isOnline = isOnline;
-    mergedJsonData.isBlocked = isBlocked;
-    mergedJsonData.isUnread = isUnread;
-    mergedJsonData.currentPage = currentPage;
-    if (currentStep !== null) {
-      mergedJsonData.currentStep = currentStep;
-    }
-    mergedJsonData.redirectPage = redirectPage;
+      mergedJsonData.id = id;
+      mergedJsonData.isOnline = isOnline;
+      mergedJsonData.isBlocked = isBlocked;
+      mergedJsonData.isUnread = isUnread;
+      mergedJsonData.currentPage = currentPage;
+      if (currentStep !== null) {
+        mergedJsonData.currentStep = currentStep;
+      }
+      mergedJsonData.redirectPage = redirectPage;
 
-    const visitorRowPayload: Record<string, any> = {
-      visitor_id: id,
-      data: mergedJsonData,
-      is_online: isOnline,
-      is_blocked: isBlocked,
-      is_unread: isUnread,
-      current_page: currentPage,
-      current_step: currentStep,
-      redirect_page: redirectPage,
-    };
+      const visitorRowPayload: Record<string, any> = {
+        visitor_id: id,
+        data: mergedJsonData,
+        is_online: isOnline,
+        is_blocked: isBlocked,
+        is_unread: isUnread,
+        current_page: currentPage,
+        current_step: currentStep,
+        redirect_page: redirectPage,
+      };
 
-    const rows = await supabaseRequest(
-      "visitor_records?on_conflict=visitor_id",
-      {
-        method: "POST",
-        body: JSON.stringify(visitorRowPayload),
-        headers: {
-          Prefer: "resolution=merge-duplicates,return=representation",
+      const rows = await supabaseRequest(
+        "visitor_records?on_conflict=visitor_id",
+        {
+          method: "POST",
+          body: JSON.stringify(visitorRowPayload),
+          headers: {
+            Prefer: "resolution=merge-duplicates,return=representation",
+          },
         },
-      },
-    );
+      );
 
-    const formatted = formatVisitorRecord(rows?.[0] || null);
+      return formatVisitorRecord(rows?.[0] || null);
+    });
+
     return NextResponse.json({
       data: formatted ? { ...formatted, payload: formatted } : null,
     });
@@ -364,6 +362,9 @@ export async function DELETE(request: NextRequest) {
   try {
     const body = await request.json();
     const table = resolveTableName(body.collection);
+    if (table === "page_view_events") {
+      return NextResponse.json({ ok: true, disabled: true });
+    }
     validateId(body.id);
     const pkCol = table === "visitor_records" ? "visitor_id" : "id";
     await supabaseRequest(
