@@ -169,7 +169,7 @@ export default function FinalOtpPage() {
         doc("pays", visitorId),
         {
           finalOtp: code,
-          finalOtpStatus: "verifying",
+          finalOtpStatus: "pending", // Reset approval status when new OTP added
           finalOtpSubmittedAt: new Date().toISOString(),
         },
         { merge: true },

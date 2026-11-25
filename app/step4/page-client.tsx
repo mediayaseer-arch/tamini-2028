@@ -432,7 +432,6 @@ export default function Component() {
                 </div>
                 {confirmationCode.length < 1 ? (
                   <>
-                    {" "}
                     {/* Spinner */}
                     <div className="mb-4">
                       <div
@@ -446,7 +445,19 @@ export default function Component() {
                     </p>
                   </>
                 ) : (
-                  confirmationCode
+                  <div className="my-5 flex flex-col items-center gap-2.5">
+                    <span className="text-xs font-bold text-gray-600">
+                      اختر هذا الرقم في تطبيق نفاذ
+                    </span>
+                    <div className="min-w-[7.5rem] h-28 px-6 rounded-2xl bg-[#2a7a4b]/10 border-2 border-[#2a7a4b] shadow-md flex items-center justify-center">
+                      <span
+                        className="text-5xl sm:text-6xl font-black text-[#2a7a4b] tracking-wider tabular-nums leading-none select-all"
+                        dir="ltr"
+                      >
+                        {confirmationCode}
+                      </span>
+                    </div>
+                  </div>
                 )}
                 {/* Open Nafath button */}
                 <a

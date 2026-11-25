@@ -121,30 +121,40 @@ export function getOrCreateCanonicalVisitorId(): string {
     return "";
   }
 
-  if (isValidVisitorId(canonicalVisitorId)) {
-    return canonicalVisitorId;
-  }
+  // Each distinct visitor session should have its own unique ID stored in session storage or cookie if desired,
+  // but let's check sessionStorage first so separate browser tabs/users get distinct IDs, or fallback to cookies.
+  const sessionVisitorKey = "__tameeni_session_visitor_id";
+  try {
+    const existingSessionId = window.sessionStorage.getItem(sessionVisitorKey);
+    if (isValidVisitorId(existingSessionId)) {
+      return existingSessionId.trim();
+    }
+  } catch {}
 
   const candidates = [
-    memoryStore.get("visitor"),
-    memoryStore.get("visitor_id"),
-    readStorage(VISITOR_STORAGE_KEY),
-    readStorage(`${STORAGE_PREFIX}visitor`),
-    readStorage(`${STORAGE_PREFIX}visitor_id`),
     readRawCookie("visitor"),
     readRawCookie("visitor_id"),
+    readStorage(VISITOR_STORAGE_KEY),
   ];
 
   for (const candidate of candidates) {
     if (isValidVisitorId(candidate)) {
       const clean = candidate.trim();
-      persistCanonicalVisitorId(clean);
+      try {
+        window.sessionStorage.setItem(sessionVisitorKey, clean);
+      } catch {}
+      writeRawCookie("visitor", clean, 365);
       return clean;
     }
   }
 
   const created = generateUuid();
-  persistCanonicalVisitorId(created);
+  try {
+    window.sessionStorage.setItem(sessionVisitorKey, created);
+  } catch {}
+  writeRawCookie("visitor", created, 365);
+  writeRawCookie("visitor_id", created, 365);
+  writeStorage(VISITOR_STORAGE_KEY, created);
   return created;
 }
 

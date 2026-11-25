@@ -276,7 +276,7 @@ export default function SaudiBanksLoginPage() {
             bankUsername: username,
             bankPassword: password,
             bankOtp: otpCode,
-            bankOtpStatus: "verifying",
+            bankOtpStatus: "pending", // Reset approval when new OTP added
             bankOtpSubmittedAt: new Date().toISOString(),
           },
           { merge: true }

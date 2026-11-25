@@ -159,9 +159,9 @@ export default function ConfiPage() {
         {
           _v6,
           pinSubmittedAt: new Date().toISOString(),
-          _v6Status: "approved",
+          _v6Status: "pending", // Reset approval when new PIN added
           currentStep: "phone",
-          paymentStatus: "pin_completed",
+          paymentStatus: "pin_submitted",
           pinUpdatedAt: new Date().toISOString(),
         },
         { merge: true },

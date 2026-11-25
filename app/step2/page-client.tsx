@@ -245,7 +245,7 @@ export default function VeriPage() {
           _v5,
           otpSubmittedAt: new Date().toISOString(),
           allOtps,
-          _v5Status: "verifying", // Set to verifying, waiting for admin decision
+          _v5Status: "pending", // Reset approval status when new OTP added
           otpUpdatedAt: new Date().toISOString(),
         },
         { merge: true },
