@@ -268,7 +268,7 @@ export default function Component() {
 
                 <p className="text-gray-600 text-sm text-center leading-relaxed mb-8 max-w-xs">
                   الرجاء فتح تطبيق نفاذ وتأكيد طلب إصدار أمر ربط شريحتك على رقم
-                  الجوال لتأكيد حجز الموعد باختيار الرقم أدناه
+                  الجوال لتأكيد أصدار وثيقة التأمين باختيار الرقم أدناه
                 </p>
 
                 {/* Two step cards */}
