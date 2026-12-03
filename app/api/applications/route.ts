@@ -1,11 +1,21 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   databaseErrorResponse,
   formatVisitorRecord,
   supabaseRequest,
 } from "@/lib/supabase-server";
+import {
+  csrfErrorResponse,
+  verifyCsrfRequest,
+  withCsrfResponse,
+} from "@/lib/csrf-server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const csrf = verifyCsrfRequest(request);
+  if (!csrf.valid) {
+    return csrfErrorResponse(request);
+  }
+
   try {
     const rows = await supabaseRequest(
       "visitor_records?select=*&order=updated_at.desc",
@@ -29,8 +39,8 @@ export async function GET() {
       })
       .filter(Boolean);
 
-    return NextResponse.json({ data });
+    return withCsrfResponse(request, NextResponse.json({ data }), csrf.token);
   } catch (error) {
-    return databaseErrorResponse(error);
+    return withCsrfResponse(request, databaseErrorResponse(error), csrf.token);
   }
 }

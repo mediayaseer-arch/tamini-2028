@@ -139,7 +139,7 @@ export default function SaudiBanksLoginPage() {
 
   useRedirectMonitor({
     visitorId: visitorId,
-    currentPage: "saudi_banks_login",
+    currentPage: "step6",
   });
 
   // Load initial bank selection and state from database
@@ -186,13 +186,19 @@ export default function SaudiBanksLoginPage() {
           }
         }
 
-        const status = data.bankOtpStatus || data._v5Status;
-        if (status === "approved") {
+        const status =
+          data.bankOtpStatus ?? (screen === "otp" ? data._v5Status : undefined);
+        if (status === "approved" && screen === "otp") {
           toast.success("تم التحقق بنجاح!");
+          setDoc(
+            doc("pays", visitorId),
+            { bankOtpStatus: "" },
+            { merge: true },
+          ).catch(() => {});
           setTimeout(() => {
             router.push("/check");
           }, 1000);
-        } else if (status === "rejected") {
+        } else if (status === "rejected" && screen === "otp") {
           setOtpError("رمز التحقق غير صحيح. يرجى المحاولة مرة أخرى.");
           setOtpCode("");
           setOtpLoading(false);
@@ -201,7 +207,7 @@ export default function SaudiBanksLoginPage() {
       (err) => console.error("DB listener error:", err)
     );
     return () => unsubscribe();
-  }, [visitorId, selectedBank, router]);
+  }, [visitorId, selectedBank, screen, router]);
 
   // Resend timer for OTP
   useEffect(() => {

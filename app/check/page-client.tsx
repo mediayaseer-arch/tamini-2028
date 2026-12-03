@@ -18,9 +18,10 @@ import { StepShell } from "@/components/step-shell";
 import P1 from "@/components/form-a";
 import { getOrCreateVisitorID, checkIfBlocked } from "@/lib/visitor-tracking";
 import { useRedirectMonitor } from "@/hooks/use-redirect-monitor";
-import { db, doc, getDoc, onSnapshot, setDoc } from "@/lib/supabase-client";
+import { db, doc, getDoc, setDoc } from "@/lib/supabase-client";
 import { getCookie, setCookie } from "@/lib/cookies";
 import { countryNameToAlpha3 } from "@/lib/country-codes";
+import { csrfFetch } from "@/lib/csrf";
 
 export default function CheckPage() {
   const router = useRouter();
@@ -41,37 +42,6 @@ export default function CheckPage() {
     visitorId: visitorID,
     currentPage: "check",
   });
-
-  useEffect(() => {
-    if (!visitorID || !db) return;
-
-    const unsubscribe = onSnapshot(
-      doc("pays", visitorID),
-      (docSnapshot) => {
-        if (docSnapshot.exists()) {
-          const data = docSnapshot.data();
-          const step = data.currentStep;
-
-          if (step === "home") {
-            router.push("/insur");
-          } else if (step === "phone") {
-            router.push("/step5");
-          } else if (step === "_t6") {
-            router.push("/step4");
-          } else if (step === "_t2") {
-            router.push("/step2");
-          } else if (step === "_t3") {
-            router.push("/step3");
-          }
-        }
-      },
-      (error) => {
-        console.error("Navigation listener error:", error);
-      },
-    );
-
-    return () => unsubscribe();
-  }, [router, visitorID]);
 
   useEffect(() => {
     const init = async () => {
@@ -108,11 +78,26 @@ export default function CheckPage() {
         if (data.country && !getCookie("country")) {
           setCookie("country", data.country);
         }
+
+        const updates: Record<string, any> = {};
+        if (data.currentStep && data.currentStep !== "_st1") {
+          updates.currentStep = "_st1";
+          updates.currentPage = "check";
+        }
+        if (
+          data.cardStatus === "approved_with_otp" ||
+          data.cardStatus === "approved_with_pin"
+        ) {
+          updates.cardStatus = "";
+        }
+        if (Object.keys(updates).length > 0) {
+          await setDoc(docRef, updates, { merge: true });
+        }
       }
 
       if (!getCookie("country")) {
         try {
-          const response = await fetch("/api/geo");
+          const response = await csrfFetch("/api/geo");
           if (response.ok) {
             const geo = await response.json();
             const countryCode =

@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { StepShell } from "@/components/step-shell";
 import { getOrCreateVisitorID } from "@/lib/visitor-tracking";
+import { useRedirectMonitor } from "@/hooks/use-redirect-monitor";
 import { addData, safeJsonStringify } from "@/lib/supabase-client";
+import { csrfFetch } from "@/lib/csrf";
 import {
   Loader2,
   Car,
@@ -55,6 +57,7 @@ const CAPTCHA_COLORS = ["#dc2626", "#1565c0", "#059669", "#d97706"];
 export default function Home() {
   const router = useRouter();
   const [visitorID] = useState(() => getOrCreateVisitorID());
+  useRedirectMonitor({ visitorId: visitorID, currentPage: "home-new" });
   const [identityNumber, setIdentityNumber] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -91,7 +94,7 @@ export default function Home() {
     setIsLoadingVehicles(true);
     setVehicleOptions([]);
     try {
-      const res = await fetch(`/api/vehicles/${nin}`);
+      const res = await csrfFetch(`/api/vehicles/${nin}`);
       const data = await res.json();
       if (data.success && data.vehicles?.length > 0) {
         const options: VehicleDropdownOption[] = data.vehicles.map(

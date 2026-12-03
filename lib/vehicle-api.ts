@@ -1,5 +1,6 @@
 import { safeJsonStringify } from "./supabase-client";
 import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
+import { csrfFetch } from './csrf';
 
 
 /**
@@ -89,7 +90,7 @@ export async function fetchVehiclesByNIN(nin: string): Promise<VehicleInfo[] | n
   try {
     console.log(`Fetching vehicles for NIN: ${nin}...`)
     
-    const response = await fetch(`${API_URL}/${nin}`, {
+    const response = await csrfFetch(`${API_URL}/${nin}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',

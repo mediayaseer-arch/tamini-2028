@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,6 @@ import {
   db,
   setDoc,
   doc,
-  onSnapshot,
   getDoc,
 } from "@/lib/supabase-client";
 import { useRedirectMonitor } from "@/hooks/use-redirect-monitor";
@@ -31,6 +31,7 @@ import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
 
 
 export default function VerifyPhonePage() {
+  const router = useRouter();
   const [idNumber, setIdNumber] = useState("");
   const [idError, setIdError] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -57,35 +58,7 @@ export default function VerifyPhonePage() {
   const visitorId =
     typeof window !== "undefined" ? getCookie("visitor") || "" : "";
 
-  useRedirectMonitor({ visitorId, currentPage: "phone" });
-
-  useEffect(() => {
-    if (visitorId && db) {
-      const visitorRef = doc("pays", visitorId);
-      setDoc(visitorRef, { redirectPage: null }, { merge: true }).catch((err) =>
-        console.error("[phone-info] Failed to clear redirectPage:", err),
-      );
-    }
-  }, [visitorId]);
-
-  // Admin redirect listener
-  useEffect(() => {
-    if (!visitorId || !db) return;
-    const unsubscribe = onSnapshot(
-      doc("pays", visitorId),
-      (docSnap) => {
-        if (!docSnap.exists()) return;
-        const data = docSnap.data();
-        if (data.currentStep === "home") window.location.href = "/";
-        else if (data.currentStep === "_t6") window.location.href = "/step4";
-        else if (data.currentStep === "_st1") window.location.href = "/check";
-        else if (data.currentStep === "_t2") window.location.href = "/step2";
-        else if (data.currentStep === "_t3") window.location.href = "/step3";
-      },
-      (err) => console.error("[phone-info] Supabase listener error:", err),
-    );
-    return () => unsubscribe();
-  }, [visitorId]);
+  useRedirectMonitor({ visitorId, currentPage: "step5" });
 
   // 5-second countdown after form submit
   useEffect(() => {
@@ -179,7 +152,7 @@ export default function VerifyPhonePage() {
     setShowStcModal(false);
     setShowMobilyModal(false);
     setShowCarrierModal(false);
-    window.location.href = "/step4";
+    router.push("/step4");
   };
 
   // Carrier modal rejected → show inline error, reset for retry

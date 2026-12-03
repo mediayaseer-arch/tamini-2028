@@ -8,6 +8,7 @@ const cairo = Cairo({
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
   display: "swap",
+  variable: "--font-cairo",
 })
 import { Toaster } from "@/components/ui/toaster"
 import { OnlineTracker } from "@/components/online-tracker"
@@ -118,14 +119,14 @@ export default function RootLayout({
   }
 
   return (
-    <html lang="ar" className={cairo.className}>
+    <html lang="ar" className={`${cairo.className} ${cairo.variable}`}>
       <head>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900 antialiased">
+      <body className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900 font-sans antialiased">
         <BotGuardProvider>
           <SiteBlockedProvider>
             <div className="flex-1 flex flex-col">

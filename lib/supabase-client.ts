@@ -1,4 +1,5 @@
 import { getOrCreateCanonicalVisitorId } from "./cookies";
+import { csrfFetch } from "./csrf";
 
 export type DocumentReference = { collection: string; id: string };
 
@@ -237,7 +238,7 @@ async function request(
 ): Promise<any> {
   const payload = body.operation === "get" ? JSON.stringify(body) : safeJsonStringify(body);
   try {
-    const response = await fetch("/api/data", {
+    const response = await csrfFetch("/api/data", {
       method,
       headers: { "Content-Type": "application/json" },
       body: payload,

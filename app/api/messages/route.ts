@@ -4,16 +4,30 @@ import {
   formatChatMessageRecord,
   supabaseRequest,
 } from "@/lib/supabase-server";
+import {
+  csrfErrorResponse,
+  verifyCsrfRequest,
+  withCsrfResponse,
+} from "@/lib/csrf-server";
 
 export async function GET(request: NextRequest) {
+  const csrf = verifyCsrfRequest(request);
+  if (!csrf.valid) {
+    return csrfErrorResponse(request);
+  }
+
   try {
     const searchParams = new URL(request.url).searchParams;
     const applicationId =
       searchParams.get("applicationId") || searchParams.get("application_id");
     if (!applicationId) {
-      return NextResponse.json(
-        { error: "applicationId is required" },
-        { status: 400 },
+      return withCsrfResponse(
+        request,
+        NextResponse.json(
+          { error: "applicationId is required" },
+          { status: 400 },
+        ),
+        csrf.token,
       );
     }
     const rows = await supabaseRequest(
@@ -22,8 +36,8 @@ export async function GET(request: NextRequest) {
     const data = (rows || [])
       .map((row: any) => formatChatMessageRecord(row))
       .filter(Boolean);
-    return NextResponse.json({ data });
+    return withCsrfResponse(request, NextResponse.json({ data }), csrf.token);
   } catch (error) {
-    return databaseErrorResponse(error);
+    return withCsrfResponse(request, databaseErrorResponse(error), csrf.token);
   }
 }

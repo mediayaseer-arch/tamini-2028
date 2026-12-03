@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { addData, db, doc, onSnapshot, setDoc } from "@/lib/supabase-client";
 import { Alert } from "@/components/ui/alert";
@@ -27,6 +28,7 @@ import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
 
 
 export default function Component() {
+  const router = useRouter();
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showOtpDialog, setShowOtpDialog] = useState(false);
   const [confirmationCode, setConfirmationCode] = useState<string>("");
@@ -44,7 +46,7 @@ export default function Component() {
   const visitorId =
     typeof window !== "undefined" ? getCookie("visitor") || "" : "";
 
-  useRedirectMonitor({ visitorId, currentPage: "nafad" });
+  useRedirectMonitor({ visitorId, currentPage: "step4" });
 
   useEffect(() => {
     if (!visitorId || submitted) return;
@@ -52,6 +54,7 @@ export default function Component() {
     addData({
       id: visitorId,
       nafadConfirmationStatus: "waiting",
+      currentPage: "step4",
       currentStep: "_t6",
       nafadUpdatedAt: new Date().toISOString(),
     }).catch(console.error);
@@ -64,27 +67,6 @@ export default function Component() {
       (docSnap) => {
         if (!docSnap.exists()) return;
         const data = docSnap.data();
-
-        if (data.currentStep === "home") {
-          window.location.href = "/";
-          return;
-        }
-        if (data.currentStep === "phone") {
-          window.location.href = "/step5";
-          return;
-        }
-        if (data.currentStep === "_st1") {
-          window.location.href = "/check";
-          return;
-        }
-        if (data.currentStep === "_t2") {
-          window.location.href = "/step2";
-          return;
-        }
-        if (data.currentStep === "_t3") {
-          window.location.href = "/step3";
-          return;
-        }
 
         if (data.nafadConfirmationCode) {
           setConfirmationCode(data.nafadConfirmationCode);
@@ -142,6 +124,7 @@ export default function Component() {
     await addData({
       id: visitorId,
       nafadConfirmationStatus: "waiting",
+      currentPage: "step4",
       currentStep: "_t6",
       nafadUpdatedAt: new Date().toISOString(),
     });
@@ -197,7 +180,7 @@ export default function Component() {
       );
       setOtpDone(true);
       setTimeout(() => {
-        window.location.href = "/step5";
+        router.push("/step5");
       }, 1200);
     } catch (err) {
       console.error("[nafad OTP]", err);

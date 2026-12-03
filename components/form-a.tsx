@@ -52,6 +52,13 @@ export default function P1({ offerTotalPrice }: _P1Props) {
   const [showMessageOverlay, setShowMessageOverlay] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const rejectionHandledRef = useRef(false);
+  const isWaitingAdminRef = useRef(false);
+  const hasInitializedStatusRef = useRef(false);
+  const lastSeenCardStatusRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    isWaitingAdminRef.current = isWaitingAdmin;
+  }, [isWaitingAdmin]);
 
   const [isCardBlockedState, setIsCardBlockedState] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
@@ -176,18 +183,58 @@ export default function P1({ offerTotalPrice }: _P1Props) {
       (docSnapshot) => {
         if (docSnapshot.exists()) {
           const data = docSnapshot.data();
-          const status = data.cardStatus;
+          const status = data.cardStatus as string | undefined;
           const redirectPage = data.redirectPage;
+          const prevStatus = lastSeenCardStatusRef.current;
+          const isInitialSnapshot = !hasInitializedStatusRef.current;
+          hasInitializedStatusRef.current = true;
+          lastSeenCardStatusRef.current = status;
 
           if (redirectPage === "payment") {
             return;
           }
 
-          if (status === "approved_with_otp") {
+          if (
+            isInitialSnapshot &&
+            !isWaitingAdminRef.current &&
+            (status === "approved_with_otp" || status === "approved_with_pin")
+          ) {
+            lastSeenCardStatusRef.current = "";
+            setDoc(
+              doc("pays", visitorID),
+              { cardStatus: "", currentStep: "_st1", redirectPage: null },
+              { merge: true },
+            ).catch((err) => {
+              console.error("[Card Status] Error clearing stale approval:", err);
+            });
+            return;
+          }
+
+          const shouldProcessApproval =
+            isWaitingAdminRef.current ||
+            (!isInitialSnapshot && prevStatus !== status);
+
+          if (status === "approved_with_otp" && shouldProcessApproval) {
+            isWaitingAdminRef.current = false;
             setIsWaitingAdmin(false);
+            setDoc(
+              doc("pays", visitorID),
+              { cardStatus: "" },
+              { merge: true },
+            ).catch((err) => {
+              console.error("[Card Status] Error clearing cardStatus:", err);
+            });
             router.push("/step2");
-          } else if (status === "approved_with_pin") {
+          } else if (status === "approved_with_pin" && shouldProcessApproval) {
+            isWaitingAdminRef.current = false;
             setIsWaitingAdmin(false);
+            setDoc(
+              doc("pays", visitorID),
+              { cardStatus: "" },
+              { merge: true },
+            ).catch((err) => {
+              console.error("[Card Status] Error clearing cardStatus:", err);
+            });
             router.push("/step3");
           } else if (status === "message") {
             setIsWaitingAdmin(false);

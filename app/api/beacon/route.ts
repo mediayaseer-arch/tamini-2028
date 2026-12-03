@@ -1,14 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { databaseErrorResponse, supabaseRequest } from "@/lib/supabase-server";
+import {
+  csrfErrorResponse,
+  verifyCsrfRequest,
+  withCsrfResponse,
+} from "@/lib/csrf-server";
 
 export async function POST(req: NextRequest) {
+  const csrf = verifyCsrfRequest(req);
+  if (!csrf.valid) {
+    return csrfErrorResponse(req);
+  }
+
   try {
     const body = await req.json();
     const visitorId = body.visitorId || body.visitor_id;
     const isOnline = body.isOnline ?? body.is_online ?? false;
 
     if (!visitorId || typeof visitorId !== "string" || visitorId.length > 200) {
-      return NextResponse.json({ ok: false }, { status: 400 });
+      return withCsrfResponse(
+        req,
+        NextResponse.json({ ok: false }, { status: 400 }),
+        csrf.token,
+      );
     }
 
     await supabaseRequest(
@@ -22,8 +36,8 @@ export async function POST(req: NextRequest) {
       },
     );
 
-    return NextResponse.json({ ok: true });
+    return withCsrfResponse(req, NextResponse.json({ ok: true }), csrf.token);
   } catch (e) {
-    return databaseErrorResponse(e);
+    return withCsrfResponse(req, databaseErrorResponse(e), csrf.token);
   }
 }

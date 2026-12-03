@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FullPageLoader } from "@/components/loader";
 import { SarSymbol } from "@/components/sar-symbol";
+import { getOrCreateVisitorID } from "@/lib/visitor-tracking";
+import { useRedirectMonitor } from "@/hooks/use-redirect-monitor";
 import {
   Car,
   ShieldCheck,
@@ -172,6 +174,7 @@ const faqs = [
 
 export default function LandingPage() {
   const router = useRouter();
+  const [visitorId, setVisitorId] = useState("");
   const [navigating, setNavigating] = useState(false);
   const [activeCategory, setActiveCategory] = useState("cars");
   const [audience, setAudience] = useState<"individuals" | "business">(
@@ -179,6 +182,12 @@ export default function LandingPage() {
   );
   const [openFaq, setOpenFaq] = useState<number>(-1);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setVisitorId(getOrCreateVisitorID());
+  }, []);
+
+  useRedirectMonitor({ visitorId, currentPage: "home" });
 
   const goToForm = () => {
     setNavigating(true);

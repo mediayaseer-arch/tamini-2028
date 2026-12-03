@@ -5,6 +5,11 @@ import {
   isAllowedSameOrigin,
   isSuspiciousBotUserAgent,
 } from "./lib/bot-protection";
+import {
+  csrfErrorResponse,
+  verifyCsrfRequest,
+  withCsrfResponse,
+} from "./lib/csrf-server";
 
 const STATIC_EXT_REGEX =
   /\.(?:ico|png|jpg|jpeg|webp|svg|gif|woff2?|ttf|eot|css|js|map|json|txt|xml)$/i;
@@ -23,6 +28,7 @@ export function middleware(request: NextRequest) {
 
   const userAgent = request.headers.get("user-agent");
   const isApiRoute = pathname.startsWith("/api/");
+  const method = request.method.toUpperCase();
   const ip = getClientIp(request.headers);
 
   // Block known automated scrapers, headless browsers, and security scanners
@@ -33,17 +39,21 @@ export function middleware(request: NextRequest) {
     );
   }
 
-  // Enforce same-origin checks on mutating API calls
-  if (
-    isApiRoute &&
-    ["POST", "PUT", "PATCH", "DELETE"].includes(request.method.toUpperCase())
-  ) {
-    if (!isAllowedSameOrigin(request.headers)) {
-      return NextResponse.json(
-        { ok: false, error: "Forbidden cross-origin request" },
-        { status: 403 },
-      );
+  let csrfTokenForResponse: string | null = null;
+
+  // Enforce same-origin and CSRF checks on all API requests (except CORS preflight OPTIONS)
+  if (isApiRoute && method !== "OPTIONS") {
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      if (!isAllowedSameOrigin(request.headers)) {
+        return csrfErrorResponse(request, "Forbidden cross-origin request");
+      }
     }
+
+    const csrfResult = verifyCsrfRequest(request);
+    if (!csrfResult.valid) {
+      return csrfErrorResponse(request);
+    }
+    csrfTokenForResponse = csrfResult.token;
   }
 
   // Per-IP sliding-window rate limits
@@ -63,7 +73,7 @@ export function middleware(request: NextRequest) {
 
   const rateResult = checkRateLimit(bucket, limit, 60_000);
   if (!rateResult.allowed) {
-    return NextResponse.json(
+    const rateResponse = NextResponse.json(
       { ok: false, error: "Too many requests. Please slow down." },
       {
         status: 429,
@@ -74,6 +84,7 @@ export function middleware(request: NextRequest) {
         },
       },
     );
+    return withCsrfResponse(request, rateResponse, csrfTokenForResponse);
   }
 
   const response = NextResponse.next();
@@ -82,7 +93,7 @@ export function middleware(request: NextRequest) {
   if (isApiRoute) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   }
-  return response;
+  return withCsrfResponse(request, response, csrfTokenForResponse);
 }
 
 export const config = {

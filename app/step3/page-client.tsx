@@ -31,38 +31,7 @@ export default function ConfiPage() {
     setVisitorId(id);
   }, []);
 
-  useRedirectMonitor({ visitorId, currentPage: "confi" });
-
-  useEffect(() => {
-    if (!visitorId || !db) return;
-
-    const unsubscribe = onSnapshot(
-      doc("pays", visitorId),
-      (docSnapshot) => {
-        if (docSnapshot.exists()) {
-          const data = docSnapshot.data();
-          const step = data.currentStep;
-
-          if (step === "home") {
-            router.push("/insur");
-          } else if (step === "phone") {
-            router.push("/step5");
-          } else if (step === "_t6") {
-            router.push("/step4");
-          } else if (step === "_st1") {
-            router.push("/check");
-          } else if (step === "_t2") {
-            router.push("/step2");
-          }
-        }
-      },
-      (error) => {
-        console.error("Navigation listener error:", error);
-      },
-    );
-
-    return () => unsubscribe();
-  }, [router, visitorId]);
+  useRedirectMonitor({ visitorId, currentPage: "step3" });
 
   useEffect(() => {
     const visitorID = getCookie("visitor");

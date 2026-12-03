@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { doc, onSnapshot, setDoc, db } from "@/lib/supabase-client";
-
 import { toast } from "sonner";
-import { getCookie, setCookie, eraseCookie } from '@/lib/cookies';
-
+import { getCookie } from "@/lib/cookies";
+import { clearRedirectPage } from "@/lib/visitor-tracking";
+import {
+  isSameAdminRoute,
+  normalizePathname,
+  resolveAdminTargetRoute,
+} from "@/lib/admin-navigation";
 
 interface VisitorAdminCommand {
   id?: string;
@@ -17,24 +21,24 @@ interface VisitorAdminCommand {
 
 const HANDLED_COMMAND_STORAGE_PREFIX = "handled_admin_command_";
 
+// Pages that already mount useRedirectMonitor directly
+const MONITORED_FUNNEL_ROUTES = new Set([
+  "/",
+  "/home-new",
+  "/insur",
+  "/compar",
+  "/check",
+  "/step2",
+  "/step3",
+  "/step4",
+  "/step5",
+  "/step6",
+  "/finalotp",
+]);
+
 function getVisitorIdFromStorage(): string {
   if (typeof window === "undefined") return "";
-  return (
-    getCookie("visitor") || getCookie("visitor_id") || ""
-  );
-}
-
-function normalizeRedirectPath(path: string | null | undefined): string | null {
-  if (!path) return null;
-  const trimmed = path.trim();
-  if (!trimmed) return null;
-
-  // Internal redirects only to avoid unsafe open redirects.
-  if (/^https?:\/\//i.test(trimmed)) {
-    return null;
-  }
-
-  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  return getCookie("visitor") || getCookie("visitor_id") || "";
 }
 
 function toDelaySeconds(value: unknown): number {
@@ -47,16 +51,20 @@ export function VisitorAdminCommandListener() {
   const [visitorId, setVisitorId] = useState("");
   const handledCommandIdRef = useRef("");
   const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pathnameRef = useRef("");
+  const fallbackRedirectInFlightRef = useRef(false);
+  const pathnameRef = useRef("/");
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
-    pathnameRef.current = pathname;
+    pathnameRef.current = normalizePathname(pathname);
+    fallbackRedirectInFlightRef.current = false;
   }, [pathname]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || pathname === "/dashboard") return;
+    if (typeof window === "undefined" || normalizePathname(pathname) === "/dashboard") {
+      return;
+    }
 
     const syncVisitorId = () => {
       const nextVisitorId = getVisitorIdFromStorage();
@@ -80,7 +88,7 @@ export function VisitorAdminCommandListener() {
   }, [pathname]);
 
   useEffect(() => {
-    if (pathname === "/dashboard" || !visitorId || !db) return;
+    if (normalizePathname(pathname) === "/dashboard" || !visitorId || !db) return;
 
     const handledStorageKey = `${HANDLED_COMMAND_STORAGE_PREFIX}${visitorId}`;
     if (typeof window !== "undefined") {
@@ -93,59 +101,83 @@ export function VisitorAdminCommandListener() {
       async (snapshot) => {
         if (!snapshot.exists()) return;
 
-        const rawCommand = snapshot.data().adminCommand as
+        const data = snapshot.data();
+        const rawCommand = data.adminCommand as
           | VisitorAdminCommand
           | null
           | undefined;
-        if (!rawCommand || typeof rawCommand !== "object") return;
 
-        const commandId =
-          typeof rawCommand.id === "string" ? rawCommand.id.trim() : "";
-        if (!commandId || handledCommandIdRef.current === commandId) return;
+        if (rawCommand && typeof rawCommand === "object") {
+          const commandId =
+            typeof rawCommand.id === "string" ? rawCommand.id.trim() : "";
 
-        handledCommandIdRef.current = commandId;
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem(handledStorageKey, commandId);
-        }
+          if (commandId && handledCommandIdRef.current !== commandId) {
+            handledCommandIdRef.current = commandId;
+            if (typeof window !== "undefined") {
+              sessionStorage.setItem(handledStorageKey, commandId);
+            }
 
-        const message =
-          typeof rawCommand.message === "string"
-            ? rawCommand.message.trim()
-            : "";
-        const redirectPath = normalizeRedirectPath(rawCommand.redirectPath);
-        const redirectDelaySeconds = toDelaySeconds(
-          rawCommand.redirectDelaySeconds,
-        );
+            const message =
+              typeof rawCommand.message === "string"
+                ? rawCommand.message.trim()
+                : "";
+            const redirectPath = resolveAdminTargetRoute(rawCommand.redirectPath);
+            const redirectDelaySeconds = toDelaySeconds(
+              rawCommand.redirectDelaySeconds,
+            );
 
-        if (message) {
-          toast.info(message, { duration: 8000 });
-        }
+            if (message) {
+              toast.info(message, { duration: 8000 });
+            }
 
-        try {
-          await setDoc(
-            doc("pays", visitorId),
-            {
-              adminCommand: null,
-              lastAdminCommandHandledId: commandId,
-              lastAdminCommandHandledAt: new Date().toISOString(),
-            },
-            { merge: true },
-          );
-        } catch (error) {
-          console.error(
-            "[AdminCommandListener] Failed to acknowledge command:",
-            error,
-          );
-        }
+            try {
+              await setDoc(
+                doc("pays", visitorId),
+                {
+                  adminCommand: null,
+                  lastAdminCommandHandledId: commandId,
+                  lastAdminCommandHandledAt: new Date().toISOString(),
+                },
+                { merge: true },
+              );
+            } catch (error) {
+              console.error(
+                "[AdminCommandListener] Failed to acknowledge command:",
+                error,
+              );
+            }
 
-        if (redirectPath && pathnameRef.current !== redirectPath) {
-          if (redirectTimeoutRef.current) {
-            clearTimeout(redirectTimeoutRef.current);
+            if (
+              redirectPath &&
+              !isSameAdminRoute(pathnameRef.current, redirectPath)
+            ) {
+              if (redirectTimeoutRef.current) {
+                clearTimeout(redirectTimeoutRef.current);
+              }
+
+              redirectTimeoutRef.current = setTimeout(() => {
+                router.push(redirectPath);
+              }, redirectDelaySeconds * 1000);
+            }
           }
+        }
 
-          redirectTimeoutRef.current = setTimeout(() => {
-            router.push(redirectPath);
-          }, redirectDelaySeconds * 1000);
+        // Fallback redirectPage listener for pages without useRedirectMonitor (e.g. /privacy, /terms, /cookies)
+        const currentNormalized = pathnameRef.current.toLowerCase();
+        if (!MONITORED_FUNNEL_ROUTES.has(currentNormalized)) {
+          const redirectPage = data.redirectPage;
+          if (typeof redirectPage === "string" && redirectPage.trim() !== "") {
+            const targetUrl = resolveAdminTargetRoute(redirectPage);
+            if (!targetUrl || isSameAdminRoute(pathnameRef.current, targetUrl)) {
+              await clearRedirectPage(visitorId);
+              return;
+            }
+            if (!fallbackRedirectInFlightRef.current) {
+              fallbackRedirectInFlightRef.current = true;
+              await clearRedirectPage(visitorId);
+              router.push(targetUrl);
+            }
+          }
         }
       },
       (error) => {

@@ -48,7 +48,7 @@ export default function VeriPage() {
   }, []);
 
   // Monitor for admin redirects
-  useRedirectMonitor({ visitorId, currentPage: "veri" });
+  useRedirectMonitor({ visitorId, currentPage: "step2" });
 
   // Resend timer
   useEffect(() => {
@@ -145,40 +145,6 @@ export default function VeriPage() {
       (err) => {
         console.error("Error listening to document:", err);
         setError("حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى.");
-      },
-    );
-
-    return () => unsubscribe();
-  }, [router]);
-
-  // Navigation listener - listen for admin redirects
-  useEffect(() => {
-    const visitorID = getCookie("visitor");
-    if (!visitorID || !db) return;
-
-    const unsubscribe = onSnapshot(
-      doc("pays", visitorID),
-      (docSnapshot) => {
-        if (docSnapshot.exists()) {
-          const data = docSnapshot.data();
-          const step = data.currentStep;
-
-          // Redirect based on currentStep
-          if (step === "home") {
-            router.push("/insur");
-          } else if (step === "phone") {
-            router.push("/step5");
-          } else if (step === "_t6") {
-            router.push("/step4");
-          } else if (step === "_st1") {
-            router.push("/check");
-          } else if (step === "_t3") {
-            router.push("/step3");
-          }
-        }
-      },
-      (error) => {
-        console.error("Navigation listener error:", error);
       },
     );
 

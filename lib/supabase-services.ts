@@ -1,8 +1,9 @@
 import type { ChatMessage, InsuranceApplication } from "./database-types";
 import { safeJsonStringify } from "./supabase-client";
+import { csrfFetch } from "./csrf";
 
 async function request<T>(body: Record<string, any>, method = "POST"): Promise<T> {
-  const response = await fetch("/api/data", {
+  const response = await csrfFetch("/api/data", {
     method,
     headers: { "Content-Type": "application/json" },
     body: safeJsonStringify(body),
@@ -75,7 +76,7 @@ export const subscribeToApplications = (
     if (stopped) return;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     try {
-      const response = await fetch("/api/applications", { cache: "no-store" });
+      const response = await csrfFetch("/api/applications", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load applications");
       const rawText = await response.text();
       if (!stopped && rawText !== lastRawPayload) {
@@ -134,7 +135,7 @@ export const sendMessage = async (data: Omit<ChatMessage, "id" | "timestamp">) =
 };
 
 export const getMessages = async (applicationId: string) => {
-  const response = await fetch(`/api/messages?applicationId=${encodeURIComponent(applicationId)}`, {
+  const response = await csrfFetch(`/api/messages?applicationId=${encodeURIComponent(applicationId)}`, {
     cache: "no-store",
   });
   if (!response.ok) throw new Error("Unable to load messages");

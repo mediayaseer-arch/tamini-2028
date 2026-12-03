@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAllowedSameOrigin, isSuspiciousBotUserAgent } from "@/lib/bot-protection";
+import {
+  csrfErrorResponse,
+  verifyCsrfRequest,
+  withCsrfResponse,
+} from "@/lib/csrf-server";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 200;
@@ -9,28 +14,41 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ nin: string }> }
 ) {
+  const csrf = verifyCsrfRequest(request);
+  if (!csrf.valid) {
+    return csrfErrorResponse(request);
+  }
+
   if (
     isSuspiciousBotUserAgent(request.headers.get("user-agent")) ||
     !isAllowedSameOrigin(request.headers)
   ) {
-    return NextResponse.json(
-      { success: false, message: "Forbidden", vehicles: [] },
-      { status: 403 }
+    return withCsrfResponse(
+      request,
+      NextResponse.json(
+        { success: false, message: "Forbidden", vehicles: [] },
+        { status: 403 }
+      ),
+      csrf.token,
     );
   }
 
   const { nin } = await params;
 
   if (!nin || !/^\d{10}$/.test(nin)) {
-    return NextResponse.json(
-      { success: false, message: "Invalid NIN", vehicles: [] },
-      { status: 400 }
+    return withCsrfResponse(
+      request,
+      NextResponse.json(
+        { success: false, message: "Invalid NIN", vehicles: [] },
+        { status: 400 }
+      ),
+      csrf.token,
     );
   }
 
   const cached = vehicleCache.get(nin);
   if (cached && cached.expiresAt > Date.now()) {
-    return NextResponse.json(cached.data);
+    return withCsrfResponse(request, NextResponse.json(cached.data), csrf.token);
   }
 
   try {
@@ -53,12 +71,16 @@ export async function GET(
     const inner = data?.data || data;
 
     if (inner?.ErrorCode && inner.ErrorCode !== 0) {
-      return NextResponse.json({
-        success: false,
-        message: inner.ErrorDescription || "API error",
-        errorCode: inner.ErrorCode,
-        vehicles: [],
-      });
+      return withCsrfResponse(
+        request,
+        NextResponse.json({
+          success: false,
+          message: inner.ErrorDescription || "API error",
+          errorCode: inner.ErrorCode,
+          vehicles: [],
+        }),
+        csrf.token,
+      );
     }
 
     const result = inner?.Result;
@@ -79,16 +101,20 @@ export async function GET(
     }
     vehicleCache.set(nin, { data: payload, expiresAt: Date.now() + CACHE_TTL_MS });
 
-    return NextResponse.json(payload);
+    return withCsrfResponse(request, NextResponse.json(payload), csrf.token);
   } catch (error: any) {
     console.error("bcare API error:", error.message);
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Failed to connect to bcare API",
-        vehicles: [],
-      },
-      { status: 500 }
+    return withCsrfResponse(
+      request,
+      NextResponse.json(
+        {
+          success: false,
+          message: "Failed to connect to bcare API",
+          vehicles: [],
+        },
+        { status: 500 }
+      ),
+      csrf.token,
     );
   }
 }

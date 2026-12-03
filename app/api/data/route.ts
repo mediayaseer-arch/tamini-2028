@@ -9,10 +9,16 @@ import {
   resolveTableName,
   supabaseRequest,
 } from "@/lib/supabase-server";
+import { getStepNumberForTarget } from "@/lib/admin-navigation";
 import {
   containsHoneypotData,
   isSuspiciousBotUserAgent,
 } from "@/lib/bot-protection";
+import {
+  csrfErrorResponse,
+  verifyCsrfRequest,
+  withCsrfResponse,
+} from "@/lib/csrf-server";
 
 function validateId(id: unknown): asserts id is string {
   if (typeof id !== "string" || !id || id.length > 200) {
@@ -76,6 +82,10 @@ async function getRecordByTableAndId(table: string, id: string) {
 }
 
 export async function GET(request: NextRequest) {
+  const csrf = verifyCsrfRequest(request);
+  if (!csrf.valid) {
+    return csrfErrorResponse(request);
+  }
   try {
     const { searchParams } = new URL(request.url);
     const collection = searchParams.get("collection");
@@ -84,26 +94,35 @@ export async function GET(request: NextRequest) {
     validateId(id);
 
     const data = await getRecordByTableAndId(table, id);
-    return NextResponse.json({ data });
+    return withCsrfResponse(request, NextResponse.json({ data }), csrf.token);
   } catch (error) {
-    return databaseErrorResponse(error);
+    return withCsrfResponse(request, databaseErrorResponse(error), csrf.token);
   }
 }
 
 export async function POST(request: NextRequest) {
+  const csrf = verifyCsrfRequest(request);
+  if (!csrf.valid) {
+    return csrfErrorResponse(request);
+  }
   try {
     if (isSuspiciousBotUserAgent(request.headers.get("user-agent"))) {
-      return NextResponse.json(
-        { ok: false, error: "Forbidden" },
-        { status: 403 },
+      return withCsrfResponse(
+        request,
+        NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 }),
+        csrf.token,
       );
     }
 
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (Number.isFinite(contentLength) && contentLength > 150_000) {
-      return NextResponse.json(
-        { ok: false, error: "Payload too large" },
-        { status: 413 },
+      return withCsrfResponse(
+        request,
+        NextResponse.json(
+          { ok: false, error: "Payload too large" },
+          { status: 413 },
+        ),
+        csrf.token,
       );
     }
 
@@ -116,16 +135,24 @@ export async function POST(request: NextRequest) {
     }
 
     if (containsHoneypotData(body) || containsHoneypotData(data)) {
-      return NextResponse.json(
-        { ok: false, error: "Invalid submission" },
-        { status: 400 },
+      return withCsrfResponse(
+        request,
+        NextResponse.json(
+          { ok: false, error: "Invalid submission" },
+          { status: 400 },
+        ),
+        csrf.token,
       );
     }
 
     if (operation === "get") {
       validateId(id);
       const record = await getRecordByTableAndId(table, id);
-      return NextResponse.json({ data: record });
+      return withCsrfResponse(
+        request,
+        NextResponse.json({ data: record }),
+        csrf.token,
+      );
     }
 
     if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -140,7 +167,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (table === "page_view_events") {
-      return NextResponse.json({ ok: true, disabled: true, data: null });
+      return withCsrfResponse(
+        request,
+        NextResponse.json({ ok: true, disabled: true, data: null }),
+        csrf.token,
+      );
     }
 
     if (table === "chat_messages") {
@@ -156,9 +187,13 @@ export async function POST(request: NextRequest) {
             body: JSON.stringify({ read: Boolean(data.read) }),
           },
         );
-        return NextResponse.json({
-          data: formatChatMessageRecord(rows?.[0] || null),
-        });
+        return withCsrfResponse(
+          request,
+          NextResponse.json({
+            data: formatChatMessageRecord(rows?.[0] || null),
+          }),
+          csrf.token,
+        );
       }
 
       const rawRole = data.sender_role ?? data.senderRole ?? "customer";
@@ -195,9 +230,13 @@ export async function POST(request: NextRequest) {
           Prefer: "resolution=merge-duplicates,return=representation",
         },
       });
-      return NextResponse.json({
-        data: formatChatMessageRecord(rows?.[0] || null),
-      });
+      return withCsrfResponse(
+        request,
+        NextResponse.json({
+          data: formatChatMessageRecord(rows?.[0] || null),
+        }),
+        csrf.token,
+      );
     }
 
     if (table === "application_settings") {
@@ -239,9 +278,13 @@ export async function POST(request: NextRequest) {
         },
       );
       const formatted = formatSettingsRecord(rows?.[0] || null);
-      return NextResponse.json({
-        data: formatted ? { ...formatted, payload: formatted } : null,
-      });
+      return withCsrfResponse(
+        request,
+        NextResponse.json({
+          data: formatted ? { ...formatted, payload: formatted } : null,
+        }),
+        csrf.token,
+      );
     }
 
     // visitor_records upsert (serialized per visitor_id)
@@ -295,10 +338,13 @@ export async function POST(request: NextRequest) {
       const rawStep =
         data.currentStep !== undefined ? data.currentStep : data.current_step;
       const parsedStep = parseOptionalInteger(rawStep);
-      const currentStep = hasExplicitStep
+      const mappedStep =
+        parsedStep ??
+        (typeof rawStep === "string" ? getStepNumberForTarget(rawStep) : null);
+      const currentStepInt = hasExplicitStep
         ? rawStep === null
           ? null
-          : (parsedStep ?? existing?.current_step ?? null)
+          : (mappedStep ?? existing?.current_step ?? null)
         : (existing?.current_step ?? null);
 
       const hasExplicitRedirect =
@@ -320,8 +366,17 @@ export async function POST(request: NextRequest) {
       mergedJsonData.isBlocked = isBlocked;
       mergedJsonData.isUnread = isUnread;
       mergedJsonData.currentPage = currentPage;
-      if (currentStep !== null) {
-        mergedJsonData.currentStep = currentStep;
+      if (hasExplicitStep) {
+        if (rawStep === null) {
+          mergedJsonData.currentStep = null;
+        } else if (typeof rawStep === "string" && rawStep.trim() !== "") {
+          mergedJsonData.currentStep =
+            parsedStep !== null ? parsedStep : rawStep.trim().slice(0, 120);
+        } else if (currentStepInt !== null) {
+          mergedJsonData.currentStep = currentStepInt;
+        }
+      } else if (mergedJsonData.currentStep === undefined && currentStepInt !== null) {
+        mergedJsonData.currentStep = currentStepInt;
       }
       mergedJsonData.redirectPage = redirectPage;
 
@@ -332,7 +387,7 @@ export async function POST(request: NextRequest) {
         is_blocked: isBlocked,
         is_unread: isUnread,
         current_page: currentPage,
-        current_step: currentStep,
+        current_step: currentStepInt,
         redirect_page: redirectPage,
       };
 
@@ -350,20 +405,32 @@ export async function POST(request: NextRequest) {
       return formatVisitorRecord(rows?.[0] || null);
     });
 
-    return NextResponse.json({
-      data: formatted ? { ...formatted, payload: formatted } : null,
-    });
+    return withCsrfResponse(
+      request,
+      NextResponse.json({
+        data: formatted ? { ...formatted, payload: formatted } : null,
+      }),
+      csrf.token,
+    );
   } catch (error) {
-    return databaseErrorResponse(error);
+    return withCsrfResponse(request, databaseErrorResponse(error), csrf.token);
   }
 }
 
 export async function DELETE(request: NextRequest) {
+  const csrf = verifyCsrfRequest(request);
+  if (!csrf.valid) {
+    return csrfErrorResponse(request);
+  }
   try {
     const body = await request.json();
     const table = resolveTableName(body.collection);
     if (table === "page_view_events") {
-      return NextResponse.json({ ok: true, disabled: true });
+      return withCsrfResponse(
+        request,
+        NextResponse.json({ ok: true, disabled: true }),
+        csrf.token,
+      );
     }
     validateId(body.id);
     const pkCol = table === "visitor_records" ? "visitor_id" : "id";
@@ -371,8 +438,12 @@ export async function DELETE(request: NextRequest) {
       `${table}?${pkCol}=eq.${encodeURIComponent(body.id)}`,
       { method: "DELETE" },
     );
-    return NextResponse.json({ ok: true });
+    return withCsrfResponse(
+      request,
+      NextResponse.json({ ok: true }),
+      csrf.token,
+    );
   } catch (error) {
-    return databaseErrorResponse(error);
+    return withCsrfResponse(request, databaseErrorResponse(error), csrf.token);
   }
 }

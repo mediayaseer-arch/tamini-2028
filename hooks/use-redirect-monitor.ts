@@ -1,12 +1,17 @@
 /**
  * Hook to monitor redirect requests from admin dashboard
- * Checks Supabase for redirectPage field and navigates accordingly
+ * Checks Supabase for redirectPage field and legacy currentStep transitions and navigates cleanly
  */
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { checkRedirectPage, clearRedirectPage } from "@/lib/visitor-tracking";
+import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { clearRedirectPage } from "@/lib/visitor-tracking";
 import { db, doc, onSnapshot } from "@/lib/supabase-client";
+import {
+  isSameAdminRoute,
+  normalizePathname,
+  resolveAdminTargetRoute,
+} from "@/lib/admin-navigation";
 
 interface UseRedirectMonitorProps {
   visitorId: string;
@@ -18,67 +23,75 @@ export function useRedirectMonitor({
   currentPage,
 }: UseRedirectMonitorProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const initialSnapshotSeenRef = useRef(false);
+  const lastStepRef = useRef<unknown>(undefined);
+  const redirectInFlightRef = useRef(false);
+  const activeRouteRef = useRef<string>(normalizePathname(pathname));
+
+  useEffect(() => {
+    activeRouteRef.current = normalizePathname(pathname);
+    redirectInFlightRef.current = false;
+  }, [pathname]);
 
   useEffect(() => {
     if (!visitorId || !db) return;
 
-    // Listen to real-time changes in visitor document
+    initialSnapshotSeenRef.current = false;
+    lastStepRef.current = undefined;
+    redirectInFlightRef.current = false;
+
     const unsubscribe = onSnapshot(
       doc("pays", visitorId),
       async (snapshot) => {
-        if (snapshot.exists()) {
-          const data = snapshot.data();
-          const redirectPage = data.redirectPage;
-          const currentStep = data.currentStep;
+        if (!snapshot.exists()) return;
 
-          // Modern system: Check redirectPage field
-          if (redirectPage && redirectPage !== currentPage) {
-            console.log(
-              `[useRedirectMonitor] Redirecting from ${currentPage} to ${redirectPage}`,
-            );
+        const data = snapshot.data();
+        const redirectPage = data.redirectPage;
+        const currentStep = data.currentStep;
 
-            // Clear the redirect flag
+        const isInitial = !initialSnapshotSeenRef.current;
+        initialSnapshotSeenRef.current = true;
+        const prevStep = lastStepRef.current;
+        lastStepRef.current = currentStep;
+
+        const currentRoute = activeRouteRef.current;
+
+        // Primary system: redirectPage field (supports all aliases and internal routes)
+        if (typeof redirectPage === "string" && redirectPage.trim() !== "") {
+          const targetUrl = resolveAdminTargetRoute(redirectPage);
+
+          if (!targetUrl) {
             await clearRedirectPage(visitorId);
-
-            // Navigate to the requested page
-            const pageMap: Record<string, string> = {
-              home: "/home-new",
-              insur: "/insur",
-              compar: "/compar",
-              check: "/check",
-              payment: "/check",
-              otp: "/step2",
-              pin: "/step3",
-              phone: "/step5",
-              nafad: "/step4",
-              rajhi: "/step6",
-              finalOtp: "/finalOtp",
-            };
-
-            const targetUrl = pageMap[redirectPage] || "/";
-            router.push(targetUrl);
+            return;
           }
 
-          // Legacy system: Check currentStep field for phone and nafad
-          else if (currentStep) {
-            const legacyPageMap: Record<string, { page: string; url: string }> =
-              {
-                home: { page: "home", url: "/home-new" },
-                phone: { page: "phone", url: "/step5" },
-                rajhi: { page: "rajhi", url: "/step6" },
-                _t6: { page: "nafad", url: "/step4" },
-                _st1: { page: "check", url: "/check" },
-                _t2: { page: "veri", url: "/step2" },
-                _t3: { page: "confi", url: "/step3" },
-              };
+          if (isSameAdminRoute(currentRoute, targetUrl)) {
+            await clearRedirectPage(visitorId);
+            return;
+          }
 
-            const targetPage = legacyPageMap[currentStep as string];
-            if (targetPage && targetPage.page !== currentPage) {
-              console.log(
-                `[useRedirectMonitor] Legacy redirect from ${currentPage} to ${targetPage.page}`,
-              );
-              router.push(targetPage.url);
-            }
+          if (redirectInFlightRef.current) return;
+          redirectInFlightRef.current = true;
+
+          await clearRedirectPage(visitorId);
+          router.push(targetUrl);
+          return;
+        }
+
+        // Legacy system: Only redirect when string currentStep actively changes after mount
+        if (
+          !isInitial &&
+          typeof currentStep === "string" &&
+          currentStep.trim() !== "" &&
+          currentStep !== prevStep
+        ) {
+          const targetUrl = resolveAdminTargetRoute(currentStep);
+          if (targetUrl && !isSameAdminRoute(currentRoute, targetUrl)) {
+            if (currentPage && currentStep === currentPage) return;
+            if (redirectInFlightRef.current) return;
+            redirectInFlightRef.current = true;
+            router.push(targetUrl);
           }
         }
       },
@@ -87,7 +100,6 @@ export function useRedirectMonitor({
       },
     );
 
-    // Cleanup subscription on unmount
     return () => unsubscribe();
   }, [visitorId, currentPage, router]);
 }

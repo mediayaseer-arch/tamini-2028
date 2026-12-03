@@ -81,9 +81,11 @@ export function formatVisitorRecord(
       ? row.current_page
       : (jsonData.currentPage ?? jsonData.current_page ?? null);
   const currentStep =
-    row.current_step !== null && row.current_step !== undefined
-      ? row.current_step
-      : (jsonData.currentStep ?? jsonData.current_step ?? null);
+    typeof jsonData.currentStep === "string" && jsonData.currentStep.trim() !== ""
+      ? jsonData.currentStep
+      : row.current_step !== null && row.current_step !== undefined
+        ? row.current_step
+        : (jsonData.currentStep ?? jsonData.current_step ?? null);
   const redirectPage =
     row.redirect_page !== undefined
       ? row.redirect_page

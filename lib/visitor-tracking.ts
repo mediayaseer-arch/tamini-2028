@@ -1,5 +1,6 @@
 import { db, doc, setDoc, getDoc, getCachedDocumentData, safeJsonStringify, sanitizeForJson } from "./supabase-client";
 import { getCookie, setCookie, getOrCreateCanonicalVisitorId } from "@/lib/cookies";
+import { csrfFetch } from "@/lib/csrf";
 
 
 let _listenersInitialized = false;
@@ -95,7 +96,7 @@ export async function getCountry(): Promise<string> {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 2500);
 
-      const response = await fetch("/api/geo", { signal: controller.signal });
+      const response = await csrfFetch("/api/geo", { signal: controller.signal });
       clearTimeout(timeoutId);
 
       if (!response.ok) {
@@ -283,14 +284,19 @@ function setupOnlineOfflineListeners(visitorId: string) {
   };
   const onUnload = () => {
     flushWriteQueue();
-    if (navigator.sendBeacon && db) {
+    if (db) {
       try {
         const payload = safeJsonStringify({
           visitorId,
           isOnline: false,
           lastActiveAt: new Date().toISOString(),
         });
-        navigator.sendBeacon("/api/beacon", payload);
+        void csrfFetch("/api/beacon", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
       } catch {}
     }
     safeWrite(visitorId, {
@@ -347,26 +353,30 @@ function setupActivityTracker(visitorId: string) {
 export async function updateVisitorPage(
   visitorId: string,
   page: string,
-  step: number,
+  step?: number | null,
 ) {
   if (!visitorId || !db) return;
 
+  const payload: Record<string, any> = {
+    currentPage: page,
+    lastActiveAt: new Date().toISOString(),
+    isOnline: true,
+    [`${page}VisitedAt`]: new Date().toISOString(),
+  };
+
+  if (typeof step === "number" && Number.isFinite(step)) {
+    payload.currentStep = step;
+  }
+
   try {
     const docRef = doc("pays", visitorId);
-    await setDoc(
-      docRef,
-      {
-        currentPage: page,
-        currentStep: step,
-        lastActiveAt: new Date().toISOString(),
-        isOnline: true,
-        [`${page}VisitedAt`]: new Date().toISOString(),
-      },
-      { merge: true },
-    );
+    await setDoc(docRef, payload, { merge: true });
   } catch (error) {
     console.error("[OnlineTracking] Error updating visitor page:", error);
-    backupToLocalStorage(visitorId, { currentPage: page, currentStep: step });
+    backupToLocalStorage(visitorId, {
+      currentPage: page,
+      ...(typeof step === "number" ? { currentStep: step } : {}),
+    });
   }
 }
 

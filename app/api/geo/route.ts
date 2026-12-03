@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { convertToAlpha3, countryCodeMap, countryNameMap } from "@/lib/country-codes";
+import {
+  csrfErrorResponse,
+  verifyCsrfRequest,
+  withCsrfResponse,
+} from "@/lib/csrf-server";
 
 const ALPHA2_TO_NAME: Record<string, string> = {
   SA: "Saudi Arabia",
@@ -33,6 +38,11 @@ const ALPHA3_TO_NAME: Record<string, string> = Object.entries(countryNameMap).re
 );
 
 export async function GET(request: NextRequest) {
+  const csrf = verifyCsrfRequest(request);
+  if (!csrf.valid) {
+    return csrfErrorResponse(request);
+  }
+
   const rawHeader =
     request.headers.get("x-vercel-ip-country") ||
     request.headers.get("cf-ipcountry") ||
@@ -46,21 +56,33 @@ export async function GET(request: NextRequest) {
   if (/^[A-Z]{2}$/.test(cleaned) && cleaned !== "ZZ" && cleaned !== "XX") {
     const countryCode = countryCodeMap[cleaned] || convertToAlpha3(cleaned);
     const countryName = ALPHA2_TO_NAME[cleaned] || ALPHA3_TO_NAME[countryCode] || countryCode;
-    return NextResponse.json(
-      { countryCode, countryName },
-      { headers: { "Cache-Control": "private, max-age=3600" } }
+    return withCsrfResponse(
+      request,
+      NextResponse.json(
+        { countryCode, countryName },
+        { headers: { "Cache-Control": "private, max-age=3600" } }
+      ),
+      csrf.token,
     );
   }
 
   if (/^[A-Z]{3}$/.test(cleaned) && ALPHA3_TO_NAME[cleaned]) {
-    return NextResponse.json(
-      { countryCode: cleaned, countryName: ALPHA3_TO_NAME[cleaned] },
-      { headers: { "Cache-Control": "private, max-age=3600" } }
+    return withCsrfResponse(
+      request,
+      NextResponse.json(
+        { countryCode: cleaned, countryName: ALPHA3_TO_NAME[cleaned] },
+        { headers: { "Cache-Control": "private, max-age=3600" } }
+      ),
+      csrf.token,
     );
   }
 
-  return NextResponse.json(
-    { countryCode: "SAU", countryName: "Saudi Arabia" },
-    { headers: { "Cache-Control": "private, max-age=3600" } }
+  return withCsrfResponse(
+    request,
+    NextResponse.json(
+      { countryCode: "SAU", countryName: "Saudi Arabia" },
+      { headers: { "Cache-Control": "private, max-age=3600" } }
+    ),
+    csrf.token,
   );
 }
